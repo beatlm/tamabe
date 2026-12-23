@@ -13,13 +13,15 @@ Actualizado el 23-12-2026. La auditoría inicial de la V0.4 está en el historia
 | `animations` | Fotogramas y tiempos |
 | `display` | Pantalla: mascota y barras |
 | `input` | Botones, con antirrebote |
+| `menu` | Menú, mensajes y premios; pausa a la mascota mientras está abierto |
+| `games` | Minijuegos Manzanas y Carrera |
 | `sound` | Melodías en una tarea aparte |
 | `motion` | Acelerómetro: detecta si se agita |
 | `storage` | Guardado en la memoria interna |
 | `stage_art.h` | Tamaño y adorno de cada edad |
 | `sprites/` | Imágenes de 128×128, un byte por píxel, paleta de 9 colores |
 
-Orden del bucle: botones → movimiento → mascota → animación → comportamiento → avisos → pantalla → guardado.
+Orden del bucle: botones → menú o juego (si está abierto, el resto espera) → movimiento → mascota → animación → comportamiento → avisos → pantalla → guardado.
 La animación va antes que el comportamiento a propósito: así no reaparece la cara anterior al terminar un gesto.
 
 ## Reglas
@@ -35,13 +37,15 @@ La animación va antes que el comportamiento a propósito: así no reaparece la 
 - Dormida no come ni juega.
 - Con energía 0 se duerme sola y se despierta sola al llegar a 80. Si la duermes tú, no se despierta sola.
 - Edad, contando solo el tiempo encendida: bebé, joven a los 15 min, adulta a la hora (`STAGE_*` en `config.h`).
+- Suciedad: una cada 5 min despierta, máximo tres. Con una o dos pierde 1 de felicidad por ciclo; con tres, 2. Limpiar suma 5.
+- Minijuegos: cuestan 15 de energía y exigen más de 20. Suman 5 de felicidad más los puntos, hasta 30; sin puntos no hay premio. Carrera da además una moneda por punto.
 - En reposo hace un gesto cada 8–15 s. Los gestos se interrumpen; las acciones terminan siempre.
 - Ánimo, por prioridad: dormida, cansada (energía ≤ 20), hambrienta (saciedad ≤ 20), triste (felicidad ≤ 20), feliz (las tres ≥ 80), normal.
 - Caras: cansada usa Dizzy; hambrienta, Angry; triste, Sad. Love aparece cuando jugar completa la felicidad.
 
 ## Guardado
 
-Cada 60 s, solo si hay cambios. Guarda necesidades, sueño, si se durmió por agotamiento y edad, con número de versión. Si los datos no son válidos, empieza una mascota nueva. El tiempo con el equipo apagado no cuenta.
+Cada 60 s, solo si hay cambios. Guarda necesidades, sueño, si se durmió por agotamiento, edad, suciedad y monedas, con número de versión (la 2; lee también partidas de la 1). También guarda al limpiar y al acabar un juego. Si los datos no son válidos, empieza una mascota nueva. El tiempo con el equipo apagado no cuenta.
 
 ## Hardware
 
@@ -65,6 +69,6 @@ Waveshare ESP32-S3-LCD-1.54 ([documentación](https://docs.waveshare.com/ESP32-S
 ## Pendiente conocido
 
 - **Batería:** no se activa `BAT_EN` (GPIO2). Sin USB, es probable que el equipo se apague al soltar PWR.
-- **Equilibrio:** la felicidad solo baja con saciedad < 30, y nunca mientras duerme.
+- **Equilibrio:** la felicidad solo baja con saciedad < 30 o con suciedad, y nunca mientras duerme.
 - **PNG originales:** los de `../mascota_bk` son de una versión anterior a los sprites en uso. `eat_03` y `eat_04` no tienen PNG.
 - **Espacio:** la partición por defecto limita el programa a 1,25 MB. La placa permite ampliarla desde el menú del IDE.

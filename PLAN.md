@@ -29,11 +29,17 @@ Actualizado el 23-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 2. **Sueño automático:** se duerme sola al agotarse y se despierta al recuperarse.
 3. **Gestos en reposo:** mirar a los lados, bostezar y guiñar un ojo.
 
-## Bloque D. Más juego (siguiente)
+## Bloque D. Más juego (programado, falta probar en placa)
 
-- Menú sencillo con los tres botones.
-- Un minijuego.
-- Suciedad y limpieza.
+- Menú con los tres botones: Limpiar, Manzanas y Carrera.
+- Suciedad: aparece cada 5 min despierta, hasta tres, y baja la felicidad hasta que se limpia.
+- Manzanas: atrapar manzanas y esquivar gusanos, con tres vidas.
+- Carrera: saltar piedras y recoger monedas, que se guardan.
+
+## Bloque F. Tienda (futuro)
+
+- Cambiar las monedas por objetos. Falta decidir qué objetos y qué precios.
+- Referencia, según la simulación: una partida buena de Carrera da unas 45 monedas; una floja, menos de 10. El máximo guardado es 9999.
 
 ## Bloque E. Cuando haya batería
 

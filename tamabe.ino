@@ -7,6 +7,7 @@
 #include "storage.h"
 #include "sound.h"
 #include "motion.h"
+#include "menu.h"
 
 Pet pet;
 void setup() {
@@ -24,7 +25,12 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
-  updateInput(pet, now);
+  const Buttons buttons = readButtons(now);
+  if (updateMenu(pet, buttons, now)) {
+    saveIfNeeded(pet, now);
+    return;
+  }
+  updateInput(pet, buttons);
   updateMotion(pet, now);
   handlePetEvent(pet, updatePet(pet, now));
   updateAnimation(now);

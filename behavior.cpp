@@ -33,6 +33,10 @@ void handlePetEvent(const Pet& p, PetEvent event) {
       playAnimation(AnimationId::Love);
       playSound(SoundId::Love);
       break;
+    case PetEvent::Dirty:
+      playSound(SoundId::Dirty);
+      Serial.println("Hay que limpiar");
+      break;
     default: break;
   }
 }

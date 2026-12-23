@@ -122,6 +122,10 @@ void updateAnimation(unsigned long now) {
   }
 }
 
+const uint8_t* animationSprite(AnimationId id) {
+  return get(id)->frames[0];
+}
+
 const uint8_t* currentSprite() {
   return def->frames[frame];
 }

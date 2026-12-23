@@ -41,10 +41,19 @@ constexpr unsigned long PET_TICK_MS = 10000;
 constexpr unsigned long UI_REFRESH_MS = 50;
 constexpr unsigned long AUTOSAVE_MS = 60000;
 constexpr unsigned long BUTTON_DEBOUNCE_MS = 50;
+constexpr unsigned long LONG_PRESS_MS = 600;
 
 // Edad, en ciclos de PET_TICK_MS, a la que pasa a joven (15 min) y a adulta (1 h)
 constexpr unsigned long STAGE_YOUNG_TICKS = 90;
 constexpr unsigned long STAGE_ADULT_TICKS = 360;
+
+// Suciedad: aparece una cada DIRT_TICKS ciclos despierta (5 min), hasta DIRT_MAX
+constexpr unsigned long DIRT_TICKS = 30;
+constexpr uint8_t DIRT_MAX = 3;
+
+// Minijuegos
+constexpr uint8_t GAME_ENERGY = 15;
+constexpr uint16_t COINS_MAX = 9999;
 
 // Umbrales de las necesidades
 constexpr uint8_t LEVEL_CRITICAL = 20;

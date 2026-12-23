@@ -50,23 +50,27 @@ static void drawOrnament(const StageArt& art) {
         canvas[(y0 + y) * SPRITE_W + x0 + x] = art.art[y][x] - '0';
 }
 
-// Compone la mascota con el tamano y el adorno de su edad y la envia en un solo bloque.
-static void drawSprite(const uint8_t* s, LifeStage stage) {
-  if (!s)
-    return;
-  const StageArt& art = stageArt(stage);
+// Compone en el lienzo la mascota con el tamano pedido y el adorno de su edad.
+static void composePet(const uint8_t* s, const StageArt& art, int size) {
   memset(canvas, 0, sizeof(canvas));
   for (int y = 0; y < CANVAS_H; y++) {
-    const int sy = GROUND_Y + scaled(y - CANVAS_TOP - GROUND_Y, art.size);
+    const int sy = GROUND_Y + scaled(y - CANVAS_TOP - GROUND_Y, size);
     if (sy < 0 || sy >= SPRITE_H)
       continue;
     for (int x = 0; x < SPRITE_W; x++) {
-      const int sx = CENTER_X + scaled(x - CENTER_X, art.size);
+      const int sx = CENTER_X + scaled(x - CENTER_X, size);
       if (sx >= 0 && sx < SPRITE_W)
         canvas[y * SPRITE_W + x] = s[sy * SPRITE_W + sx];
     }
   }
   drawOrnament(art);
+}
+
+static void drawSprite(const uint8_t* s, LifeStage stage) {
+  if (!s)
+    return;
+  const StageArt& art = stageArt(stage);
+  composePet(s, art, art.size);
   gfx->drawIndexedBitmap(SPRITE_X, SPRITE_Y - CANVAS_TOP, canvas, palette, SPRITE_W, CANVAS_H);
 }
 
@@ -126,6 +130,33 @@ static void updateBar(int x, int& shown, int target) {
     bar(x, 12, shown);
 }
 
+// Caca de 12x10 a doble tamano. K contorno, M marron, W blanco.
+constexpr int DIRT_COLS = 12, DIRT_ROWS = 10, DIRT_Y = 204;
+static const char* const ART_DIRT[DIRT_ROWS] = {".....KK.....", "....KMMK....", "...KMMMK....", "..KMMMMMK...",
+                                                "..KMMMMMMK..", ".KMWKMWKMK..", ".KMWKMWKMMK.", "KMMMMMMMMMMK",
+                                                "KMMMMMMMMMMK", ".KKKKKKKKKK."};
+static int shownDirt = 0;
+
+static void drawDirt(int amount) {
+  shownDirt = amount;
+  for (int i = 0; i < DIRT_MAX; i++) {
+    const int x0 = 36 + i * 72;
+    if (i >= amount) {
+      gfx->fillRect(x0, DIRT_Y, DIRT_COLS * 2, DIRT_ROWS * 2, RGB565_WHITE);
+      continue;
+    }
+    for (int y = 0; y < DIRT_ROWS; y++)
+      for (int x = 0; x < DIRT_COLS; x++) {
+        const char c = ART_DIRT[y][x];
+        if (c != '.')
+          gfx->fillRect(x0 + x * 2, DIRT_Y + y * 2, 2, 2,
+                        c == 'M'   ? RGB565(150, 90, 45)
+                        : c == 'W' ? RGB565_WHITE
+                                   : RGB565(25, 18, 33));
+      }
+  }
+}
+
 void initDisplay() {
   initPalette();
   if (!gfx->begin())
@@ -154,10 +185,53 @@ void updateDisplay(const Pet& p, unsigned long now) {
   shownStage = lifeStage(p);
   if (animationFrameChanged() || grew)
     drawSprite(currentSprite(), shownStage);
+  if (shownDirt != p.suciedad)
+    drawDirt(p.suciedad);
   if (now - lastRefresh >= UI_REFRESH_MS) {
     lastRefresh = now;
     updateBar(23, shownS, p.saciedad);
     updateBar(103, shownF, p.felicidad);
     updateBar(186, shownE, p.energia);
   }
+}
+
+void drawHome(const Pet& p) {
+  gfx->fillScreen(RGB565_WHITE);
+  drawPetStatus(p);
+  drawSprite(currentSprite(), lifeStage(p));
+  drawDirt(p.suciedad);
+}
+
+static Arduino_Canvas_Indexed* overlayCanvas = nullptr;
+
+bool beginOverlay() {
+  if (overlayCanvas)
+    return true;
+  overlayCanvas = new Arduino_Canvas_Indexed(SCREEN_W, SCREEN_H, gfx);
+  if (overlayCanvas->begin(GFX_SKIP_OUTPUT_BEGIN))
+    return true;
+  delete overlayCanvas;
+  overlayCanvas = nullptr;
+  return false;
+}
+
+Arduino_GFX* overlay() {
+  return overlayCanvas;
+}
+
+void flushOverlay() {
+  overlayCanvas->flush();
+}
+
+constexpr int MINI_SIZE = 64;
+
+void drawMiniPet(const uint8_t* sprite, LifeStage stage, int x, int groundY) {
+  composePet(sprite, stageArt(stage), MINI_SIZE);
+  const int x0 = x - CENTER_X, y0 = groundY - CANVAS_TOP - GROUND_Y;
+  for (int cy = 0; cy < CANVAS_H; cy++)
+    for (int cx = 0; cx < SPRITE_W; cx++) {
+      const uint8_t color = canvas[cy * SPRITE_W + cx];
+      if (color)
+        overlayCanvas->drawPixel(x0 + cx, y0 + cy, palette[color]);
+    }
 }

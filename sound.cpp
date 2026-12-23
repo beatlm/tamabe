@@ -26,6 +26,11 @@ static const Note N_SLEEP[] = {{523, 160}, {392, 160}, {330, 280}};
 static const Note N_WAKE[] = {{392, 90}, {523, 90}, {659, 160}};
 static const Note N_ALERT[] = {{880, 90}, {0, 70}, {880, 90}};
 static const Note N_DIZZY[] = {{587, 90}, {440, 90}, {554, 90}, {415, 90}, {523, 90}, {392, 200}};
+static const Note N_MENU[] = {{659, 40}};
+static const Note N_CLEAN[] = {{784, 60}, {988, 60}, {1175, 60}, {1568, 140}};
+static const Note N_DIRTY[] = {{196, 90}, {165, 90}, {131, 160}};
+static const Note N_COIN[] = {{988, 50}, {1319, 90}};
+static const Note N_HIT[] = {{196, 70}, {131, 140}};
 
 #define MELODY(n)               \
   Melody {                      \
@@ -40,6 +45,11 @@ static Melody melodyFor(SoundId id) {
     case SoundId::Sleep: return MELODY(N_SLEEP);
     case SoundId::WakeUp: return MELODY(N_WAKE);
     case SoundId::Dizzy: return MELODY(N_DIZZY);
+    case SoundId::Menu: return MELODY(N_MENU);
+    case SoundId::Clean: return MELODY(N_CLEAN);
+    case SoundId::Dirty: return MELODY(N_DIRTY);
+    case SoundId::Coin: return MELODY(N_COIN);
+    case SoundId::Hit: return MELODY(N_HIT);
     default: return MELODY(N_ALERT);
   }
 }

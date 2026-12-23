@@ -3,13 +3,15 @@
 #include <Preferences.h>
 
 // Formato guardado. Si cambia algun campo, hay que subir SAVE_VERSION.
-constexpr uint8_t SAVE_VERSION = 1;
+constexpr uint8_t SAVE_VERSION = 2;
 struct SaveData {
-  uint8_t version, saciedad, felicidad, energia, durmiendo, agotada, reservado[2];
+  uint8_t version, saciedad, felicidad, energia, durmiendo, agotada, suciedad, reservado;
   uint32_t edadTicks;
+  uint16_t monedas, reservado2;  // Desde la version 2
 };
 
-static_assert(sizeof(SaveData) == 12, "SaveData no debe tener relleno");
+constexpr size_t SAVE_V1_SIZE = 12;  // La version 1 acababa en edadTicks
+static_assert(sizeof(SaveData) == 16, "SaveData no debe tener relleno");
 
 static const char* SAVE_KEY = "pet";
 static Preferences prefs;
@@ -25,13 +27,15 @@ static SaveData pack(const Pet& p) {
   d.energia = p.energia;
   d.durmiendo = p.durmiendo ? 1 : 0;
   d.agotada = p.agotada ? 1 : 0;
+  d.suciedad = p.suciedad;
   d.edadTicks = p.edadTicks;
+  d.monedas = p.monedas;
   return d;
 }
 
 static bool valid(const SaveData& d) {
   return d.version == SAVE_VERSION && d.saciedad <= 100 && d.felicidad <= 100 && d.energia <= 100 &&
-         d.durmiendo <= 1 && d.agotada <= 1;
+         d.durmiendo <= 1 && d.agotada <= 1 && d.suciedad <= DIRT_MAX && d.monedas <= COINS_MAX;
 }
 
 void initStorage() {
@@ -50,8 +54,13 @@ void loadPet(Pet& p) {
     return;
   }
   SaveData d{};
-  if (prefs.getBytesLength(SAVE_KEY) != sizeof(d) || prefs.getBytes(SAVE_KEY, &d, sizeof(d)) != sizeof(d) ||
-      !valid(d)) {
+  const size_t size = prefs.getBytesLength(SAVE_KEY);
+  bool ok = (size == sizeof(d) || size == SAVE_V1_SIZE) && prefs.getBytes(SAVE_KEY, &d, sizeof(d)) == size;
+  if (ok && size == SAVE_V1_SIZE && d.version == 1)
+    d.version = SAVE_VERSION;  // Partida anterior: sin suciedad ni monedas
+  else if (size != sizeof(d))
+    ok = false;
+  if (!ok || !valid(d)) {
     Serial.println("Partida guardada no valida: mascota nueva");
     return;
   }
@@ -60,7 +69,9 @@ void loadPet(Pet& p) {
   p.energia = d.energia;
   p.durmiendo = d.durmiendo == 1;
   p.agotada = d.agotada == 1;  // En partidas anteriores este byte era 0
+  p.suciedad = d.suciedad;
   p.edadTicks = d.edadTicks;
+  p.monedas = d.monedas;
   updatePetMood(p);
   lastData = d;
   Serial.println("Partida cargada");

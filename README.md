@@ -7,9 +7,19 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 | Botón | Acción |
 |---|---|
 | BOOT | Alimentar |
-| PLUS | Jugar |
+| PLUS | Jugar (al soltar) |
+| PLUS mantenido | Abrir el menú |
 | PWR | Dormir / despertar |
 | Agitar | Se marea; si duerme, se despierta |
+
+En el menú: PLUS pasa de opción, BOOT elige y PWR sale.
+
+| Juego | Controles |
+|---|---|
+| Manzanas | BOOT izquierda, PLUS derecha (mantener). Los gusanos quitan vida |
+| Carrera | BOOT o PLUS saltan. Las piedras quitan vida; las monedas se guardan |
+
+PWR abandona la partida y conserva lo ganado.
 
 ## Compilar
 
@@ -20,9 +30,9 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 
 Los ajustes de volumen, sensibilidad y tiempos están en `config.h`.
 
-## Probar las edades
+## Órdenes de prueba
 
-Desde el monitor serie, envía `b` (bebé), `j` (joven) o `a` (adulta). Cambia la edad de la partida actual.
+Desde el monitor serie, envía `b` (bebé), `j` (joven) o `a` (adulta). Con `c` se ensucia y con `e` se llena la energía. Cambian la partida actual.
 
 ## Estados
 
