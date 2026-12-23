@@ -2,7 +2,11 @@
 
 Auditoría del 23-12-2026 sobre el commit `bf3aa1e`. La auditoría no modificó código.
 
-**Etapa 1 aplicada (23-12-2026):** P4, P7 y P11 corregidos en `tamabe.ino`, `animations.cpp` y `display.cpp`. Compila y pasa la simulación; falta probarla en la placa. Las secciones 3 y 7 describen el código anterior, salvo donde se indica.
+**Etapa 1 aplicada (23-12-2026):** P4, P7 y P11 corregidos en `tamabe.ino`, `animations.cpp` y `display.cpp`. Probada en la placa con resultado correcto; las barras parpadeaban a veces (P5).
+
+**Etapa 2 aplicada (23-12-2026):** P3, P5 y P8 corregidos en `display.cpp` y `animations.cpp`. En una simulación de 30 minutos la imagen es idéntica a la anterior y se envían unas 12 veces menos datos a la pantalla. Probada en la placa: sin parpadeo y más fluida.
+
+Las secciones 3 y 7 describen el código anterior, salvo donde se indica.
 
 **Cómo se ha comprobado cada cosa**
 
@@ -155,11 +159,11 @@ La combinación core 3.2.0 + GFX 1.6.0 **compila**. Hay una versión 4.0.0 del c
 
 ### Prioridad media
 
-**P3. Dibujo lento y bloqueante** (`display.cpp:7`). Cada píxel requiere al menos 8 bytes de SPI en lugar de 2: un mínimo teórico de 26 ms por sprite frente a 6,6 ms en bloque. El tiempo real será mayor y está por medir. Mientras dibuja no se leen los botones, de modo que una pulsación muy breve puede perderse.
+**P3. [Corregido en la etapa 2] Dibujo lento y bloqueante** (`display.cpp:7`). Cada píxel requiere al menos 8 bytes de SPI en lugar de 2: un mínimo teórico de 26 ms por sprite frente a 6,6 ms en bloque. El tiempo real será mayor y está por medir. Mientras dibuja no se leen los botones, de modo que una pulsación muy breve puede perderse.
 
 **P4. [Corregido en la etapa 1] Fotograma incorrecto al despertar** (simulado). La secuencia es `wake_up → sleep_01 → happy_01`: al terminar una animación puntual se muestra la base antigua hasta la siguiente vuelta del bucle. Se vería como un destello de la mascota dormida.
 
-**P5. Posible parpadeo de los indicadores** (`display.cpp:14`). Se pinta la franja de blanco y se redibuja 20 veces por segundo.
+**P5. [Corregido en la etapa 2; confirmado antes en la placa] Parpadeo de los indicadores** (`display.cpp:14`). Se pinta la franja de blanco y se redibuja 20 veces por segundo.
 
 **P6. Se puede jugar sin energía** (simulado). Con energía 0, jugar sigue sumando felicidad y no tiene coste.
 
@@ -167,7 +171,7 @@ La combinación core 3.2.0 + GFX 1.6.0 **compila**. Hay una versión 4.0.0 del c
 
 **P7. [Corregido en la etapa 1] Animación puntual omitida en casos raros** (simulado). `start()` usa `millis()` y `updateAnimation()` usa el `now` tomado al inicio del bucle. Si cambia el milisegundo entre ambos, la resta desborda y se salta un fotograma; con `WakeUp`, la animación entera. La ventana es muy corta.
 
-**P8. Redibujos inútiles.** Sad tiene un solo fotograma, pero se vuelve a enviar cada 650 ms (16 veces en 10 s).
+**P8. [Corregido en la etapa 2] Redibujos inútiles.** Sad tiene un solo fotograma, pero se vuelve a enviar cada 650 ms (16 veces en 10 s).
 
 **P9. Hambre, cansancio y tristeza se ven igual.** Las tres usan el sprite Sad; solo las barras las distinguen.
 
@@ -205,8 +209,8 @@ Cada etapa termina compilando, probada en la placa y con su commit. Se mantienen
 | Etapa | Contenido | Resuelve | Se da por buena cuando |
 |---|---|---|---|
 | **0. Referencia** | Probar V0.4 en placa, confirmar modelo y opciones del IDE; etiquetar `v0.4` | P12 | Hay una lista de lo que funciona de verdad |
-| **1. Correcciones mínimas** (aplicada, falta probar en placa) | Transición tras animaciones y desfase del reloj | P4, P7, P11 | Despertar no muestra la cara dormida |
-| **2. Pantalla** | Sprite por bloques, indicadores solo al cambiar, sin redibujos inútiles | P3, P5, P8 | Misma imagen, sin parpadeo; tiempo medido antes y después |
+| **1. Correcciones mínimas** (hecha y probada en placa) | Transición tras animaciones y desfase del reloj | P4, P7, P11 | Despertar no muestra la cara dormida |
+| **2. Pantalla** (hecha y probada en placa) | Sprite por bloques, indicadores solo al cambiar, sin redibujos inútiles | P3, P5, P8 | Misma imagen, sin parpadeo; tiempo medido antes y después |
 | **3. Guardado** | `Preferences`, versión, validación y valores iniciales de las barras | P1, P10 | Los valores sobreviven a un reinicio y los datos dañados no lo bloquean |
 | **3b. Tiempo apagada** (aplazada hasta tener batería) | Guardar la hora, obtenerla al arrancar y aplicar el tiempo transcurrido con ritmo reducido y límite | – | Tras horas desenchufada, el cambio es el esperado; sin hora fiable, no se aplica ninguno |
 | **4. Reglas de juego** | Límite al jugar, equilibrio, animaciones diferenciadas, Angry, Dizzy y Love; dibujar `eat_03` y `eat_04` | P6, P9, P13 | Cada estado se reconoce a simple vista |
