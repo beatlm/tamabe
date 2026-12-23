@@ -1,7 +1,35 @@
-# Tamagotchi V0.4
+# Tamagotchi
+
+Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
+
+## Controles
+
+| Botón | Acción |
+|---|---|
+| BOOT | Alimentar |
+| PLUS | Jugar |
+| PWR | Dormir / despertar |
+| Agitar | Se marea; si duerme, se despierta |
+
+## Compilar
+
+- Placa «ESP32S3 Dev Module», core ESP32 3.2.0.
+- Librería GFX Library for Arduino 1.6.0. No hace falta ninguna más.
+- «USB CDC On Boot» activado para ver los mensajes en el monitor serie (115200).
+- Para empezar una partida nueva, activa una vez «Erase All Flash Before Sketch Upload».
+
+Los ajustes de volumen, sensibilidad y tiempos están en `config.h`.
+
+## Estados
+
+Por prioridad: dormida, energía crítica, hambre crítica, felicidad crítica, feliz y normal.
+Barras: normal >40, naranja <=40, rojo <=20. Feliz cuando las tres necesidades son >=80.
+
+## Versiones
 
 - V0.3.1: HUD con manzana, corazón, rayo y barras de cinco segmentos.
 - V0.3.2: Las barras se animan gradualmente al cambiar los valores.
-- V0.4: Estados automáticos con prioridad: dormir, energía crítica, hambre crítica, felicidad crítica, feliz y normal.
+- V0.4: Estados automáticos con prioridad.
+- Posterior a V0.4: guardado, sonido, reacción al agitarla y mejoras de dibujo.
 
-Umbrales: normal >40, naranja <=40, rojo <=20; estado feliz cuando las tres necesidades son >=80.
+Más información en `PLAN.md` y `PROJECT_STATUS.md`.

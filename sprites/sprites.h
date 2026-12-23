@@ -21,4 +21,17 @@
 #include "sprite_angry.h"
 #include "sprite_dizzy.h"
 #include "sprite_love.h"
-inline uint16_t colorSprite(uint8_t i){switch(i){case 0:return RGB565(255,255,255);case 1:return RGB565(244,88,157);case 2:return RGB565(222,56,128);case 3:return RGB565(25,18,33);case 4:return RGB565(233,50,67);case 5:return RGB565(55,132,200);case 6:return RGB565(248,174,36);case 7:return RGB565(29,143,79);case 8:return RGB565(139,201,238);default:return RGB565(255,255,255);}}
+inline uint16_t colorSprite(uint8_t i) {
+  switch (i) {
+    case 0: return RGB565(255, 255, 255);
+    case 1: return RGB565(244, 88, 157);
+    case 2: return RGB565(222, 56, 128);
+    case 3: return RGB565(25, 18, 33);
+    case 4: return RGB565(233, 50, 67);
+    case 5: return RGB565(55, 132, 200);
+    case 6: return RGB565(248, 174, 36);
+    case 7: return RGB565(29, 143, 79);
+    case 8: return RGB565(139, 201, 238);
+    default: return RGB565(255, 255, 255);
+  }
+}
