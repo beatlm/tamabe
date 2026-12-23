@@ -19,12 +19,18 @@ static const AnimationDef A_SAD = {{sad}, 1, 650, true};
 static const AnimationDef A_ANGRY = {{angry}, 1, 600, true};
 static const AnimationDef A_DIZZY = {{dizzy}, 1, 1500, true};
 static const AnimationDef A_LOVE = {{love}, 1, 500, false};
+static const AnimationDef A_LOOK = {{look_left, idle_01, look_right}, 3, 500, false};
+static const AnimationDef A_YAWN = {{yawn}, 1, 900, false};
+static const AnimationDef A_WINK = {{wink}, 1, 450, false};
 static AnimationId baseId = AnimationId::Idle, currentId = AnimationId::Idle;
 static const AnimationDef* def = &A_IDLE;
 static uint8_t frame = 0;
 static unsigned long last = 0, lastBlink = 0;
 static bool changed = true, temporary = false;
+static bool gesture = false;  // La animacion temporal es espontanea
+static unsigned long lastGesture = 0, gestureDelay = 10000;
 constexpr unsigned long BLINK_MS = 3500;
+constexpr unsigned long GESTURE_MIN_MS = 8000, GESTURE_MAX_MS = 15000;
 static const AnimationDef* get(AnimationId id) {
   switch (id) {
     case AnimationId::Blink: return &A_BLINK;
@@ -37,6 +43,9 @@ static const AnimationDef* get(AnimationId id) {
     case AnimationId::Angry: return &A_ANGRY;
     case AnimationId::Dizzy: return &A_DIZZY;
     case AnimationId::Love: return &A_LOVE;
+    case AnimationId::Look: return &A_LOOK;
+    case AnimationId::Yawn: return &A_YAWN;
+    case AnimationId::Wink: return &A_WINK;
     default: return &A_IDLE;
   }
 }
@@ -47,29 +56,52 @@ static void start(AnimationId id, bool temp) {
   frame = 0;
   last = millis();
   temporary = temp;
+  gesture = false;
   changed = true;
+}
+
+static void startGesture(AnimationId id) {
+  start(id, true);
+  gesture = true;
+}
+
+// Normal: mira alrededor o bosteza. Feliz: guina un ojo o da un saltito.
+static AnimationId randomGesture() {
+  if (baseId == AnimationId::Happy)
+    return random(3) ? AnimationId::Wink : AnimationId::Jump;
+  return random(3) ? AnimationId::Look : AnimationId::Yawn;
 }
 
 void initAnimations() {
   baseId = AnimationId::Idle;
-  lastBlink = millis();
+  lastBlink = lastGesture = millis();
   start(baseId, false);
 }
 
 void setBaseAnimation(AnimationId id) {
+  const bool baseChanged = id != baseId;
   baseId = id;
-  if (!temporary && currentId != id)
+  // Un gesto se corta si cambia el animo; una accion siempre termina.
+  if (gesture ? baseChanged : !temporary && currentId != id)
     start(id, false);
 }
 
 void playAnimation(AnimationId id) {
   start(id, true);
+  lastGesture = last;
 }
 
 void updateAnimation(unsigned long now) {
+  const bool resting = currentId == AnimationId::Idle || currentId == AnimationId::Happy;
+  if (!temporary && resting && (long)(now - lastGesture) >= (long)gestureDelay) {
+    lastGesture = now;
+    gestureDelay = random(GESTURE_MIN_MS, GESTURE_MAX_MS);
+    startGesture(randomGesture());
+    return;
+  }
   if (!temporary && currentId == AnimationId::Idle && now - lastBlink >= BLINK_MS) {
     lastBlink = now;
-    start(AnimationId::Blink, true);
+    startGesture(AnimationId::Blink);
     return;
   }
   if ((long)(now - last) < (long)def->ms)
@@ -101,5 +133,5 @@ bool animationFrameChanged() {
 }
 
 bool actionAnimationActive() {
-  return temporary;
+  return temporary && !gesture;
 }

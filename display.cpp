@@ -3,6 +3,7 @@
 #include "config.h"
 #include "animations.h"
 #include "sprites/sprites.h"
+#include "stage_art.h"
 
 static Arduino_DataBus* bus = new Arduino_ESP32SPI(PIN_LCD_DC, PIN_LCD_CS, PIN_LCD_SCK, PIN_LCD_MOSI, -1);
 static Arduino_GFX* gfx = new Arduino_ST7789(bus, PIN_LCD_RST, 0, true, SCREEN_W, SCREEN_H);
@@ -14,11 +15,59 @@ static void initPalette() {
     palette[i] = colorSprite(i);
 }
 
-// Envia el sprite en un solo bloque; GFX no modifica los datos, solo pide un puntero no const.
-static void drawSprite(const uint8_t* s) {
+static const StageArt& stageArt(LifeStage stage) {
+  switch (stage) {
+    case LifeStage::Baby: return ART_BABY;
+    case LifeStage::Young: return ART_YOUNG;
+    default: return ART_ADULT;
+  }
+}
+
+// Lienzo con margen superior para el adorno de la cabeza.
+constexpr int CANVAS_TOP = 16;
+constexpr int CANVAS_H = SPRITE_H + CANVAS_TOP;
+constexpr int GROUND_Y = 97;  // Linea de los pies en el sprite: no se mueve al escalar
+constexpr int CENTER_X = SPRITE_W / 2;
+constexpr uint8_t OUTLINE = 3;  // Color del contorno
+static uint8_t canvas[CANVAS_H * SPRITE_W];
+
+// Division con redondeo hacia abajo, tambien con negativos.
+static int scaled(int distance, int size) {
+  const int n = distance * SPRITE_W;
+  return n >= 0 ? n / size : -((-n + size - 1) / size);
+}
+
+static void drawOrnament(const StageArt& art) {
+  int top = 0;
+  while (top < CANVAS_H && canvas[top * SPRITE_W + CENTER_X] != OUTLINE)
+    top++;
+  const int x0 = CENTER_X - (int)strlen(art.art[0]) / 2, y0 = top - art.rows + 2;
+  if (top == CANVAS_H || y0 < 0)
+    return;
+  for (int y = 0; y < art.rows; y++)
+    for (int x = 0; art.art[y][x]; x++)
+      if (art.art[y][x] != '.')
+        canvas[(y0 + y) * SPRITE_W + x0 + x] = art.art[y][x] - '0';
+}
+
+// Compone la mascota con el tamano y el adorno de su edad y la envia en un solo bloque.
+static void drawSprite(const uint8_t* s, LifeStage stage) {
   if (!s)
     return;
-  gfx->drawIndexedBitmap(SPRITE_X, SPRITE_Y, const_cast<uint8_t*>(s), palette, SPRITE_W, SPRITE_H);
+  const StageArt& art = stageArt(stage);
+  memset(canvas, 0, sizeof(canvas));
+  for (int y = 0; y < CANVAS_H; y++) {
+    const int sy = GROUND_Y + scaled(y - CANVAS_TOP - GROUND_Y, art.size);
+    if (sy < 0 || sy >= SPRITE_H)
+      continue;
+    for (int x = 0; x < SPRITE_W; x++) {
+      const int sx = CENTER_X + scaled(x - CENTER_X, art.size);
+      if (sx >= 0 && sx < SPRITE_W)
+        canvas[y * SPRITE_W + x] = s[sy * SPRITE_W + sx];
+    }
+  }
+  drawOrnament(art);
+  gfx->drawIndexedBitmap(SPRITE_X, SPRITE_Y - CANVAS_TOP, canvas, palette, SPRITE_W, CANVAS_H);
 }
 
 static uint16_t levelColor(int v) {
@@ -100,8 +149,11 @@ void drawPetStatus(const Pet& p) {
 }
 
 void updateDisplay(const Pet& p, unsigned long now) {
-  if (animationFrameChanged())
-    drawSprite(currentSprite());
+  static LifeStage shownStage = lifeStage(p);
+  const bool grew = shownStage != lifeStage(p);
+  shownStage = lifeStage(p);
+  if (animationFrameChanged() || grew)
+    drawSprite(currentSprite(), shownStage);
   if (now - lastRefresh >= UI_REFRESH_MS) {
     lastRefresh = now;
     updateBar(23, shownS, p.saciedad);

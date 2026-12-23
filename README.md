@@ -20,6 +20,10 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 
 Los ajustes de volumen, sensibilidad y tiempos están en `config.h`.
 
+## Probar las edades
+
+Desde el monitor serie, envía `b` (bebé), `j` (joven) o `a` (adulta). Cambia la edad de la partida actual.
+
 ## Estados
 
 Por prioridad: dormida, energía crítica, hambre crítica, felicidad crítica, feliz y normal.

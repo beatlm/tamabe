@@ -16,6 +16,7 @@ Actualizado el 23-12-2026. La auditoría inicial de la V0.4 está en el historia
 | `sound` | Melodías en una tarea aparte |
 | `motion` | Acelerómetro: detecta si se agita |
 | `storage` | Guardado en la memoria interna |
+| `stage_art.h` | Tamaño y adorno de cada edad |
 | `sprites/` | Imágenes de 128×128, un byte por píxel, paleta de 9 colores |
 
 Orden del bucle: botones → movimiento → mascota → animación → comportamiento → avisos → pantalla → guardado.
@@ -32,12 +33,15 @@ La animación va antes que el comportamiento a propósito: así no reaparece la 
 
 - Con energía ≤ 20 no juega y se enfada.
 - Dormida no come ni juega.
+- Con energía 0 se duerme sola y se despierta sola al llegar a 80. Si la duermes tú, no se despierta sola.
+- Edad, contando solo el tiempo encendida: bebé, joven a los 15 min, adulta a la hora (`STAGE_*` en `config.h`).
+- En reposo hace un gesto cada 8–15 s. Los gestos se interrumpen; las acciones terminan siempre.
 - Ánimo, por prioridad: dormida, cansada (energía ≤ 20), hambrienta (saciedad ≤ 20), triste (felicidad ≤ 20), feliz (las tres ≥ 80), normal.
 - Caras: cansada usa Dizzy; hambrienta, Angry; triste, Sad. Love aparece cuando jugar completa la felicidad.
 
 ## Guardado
 
-Cada 60 s, solo si hay cambios. Guarda necesidades, sueño y edad, con número de versión. Si los datos no son válidos, empieza una mascota nueva. El tiempo con el equipo apagado no cuenta.
+Cada 60 s, solo si hay cambios. Guarda necesidades, sueño, si se durmió por agotamiento y edad, con número de versión. Si los datos no son válidos, empieza una mascota nueva. El tiempo con el equipo apagado no cuenta.
 
 ## Hardware
 

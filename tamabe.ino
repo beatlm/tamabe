@@ -26,7 +26,7 @@ void loop() {
   unsigned long now = millis();
   updateInput(pet, now);
   updateMotion(pet, now);
-  updatePet(pet, now);
+  handlePetEvent(pet, updatePet(pet, now));
   updateAnimation(now);
   updateBehavior(pet);
   updateSoundAlerts(pet);

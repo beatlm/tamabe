@@ -1,5 +1,6 @@
 #include "behavior.h"
 #include "animations.h"
+#include "sound.h"
 
 void updateBehavior(const Pet& p) {
   if (actionAnimationActive())
@@ -11,5 +12,27 @@ void updateBehavior(const Pet& p) {
     case PetMood::Sad: setBaseAnimation(AnimationId::Sad); break;
     case PetMood::Happy: setBaseAnimation(AnimationId::Happy); break;
     default: setBaseAnimation(AnimationId::Idle); break;
+  }
+}
+
+void handlePetEvent(const Pet& p, PetEvent event) {
+  switch (event) {
+    case PetEvent::FellAsleep:
+      playSound(SoundId::Sleep);
+      Serial.println("Agotada: se duerme sola");
+      break;
+    case PetEvent::WokeUp:
+      playAnimation(AnimationId::WakeUp);
+      playSound(SoundId::WakeUp);
+      Serial.println("Recuperada: se despierta sola");
+      break;
+    case PetEvent::Grew:
+      Serial.println(lifeStage(p) == LifeStage::Adult ? "Ha crecido: adulta" : "Ha crecido: joven");
+      if (p.durmiendo)
+        break;  // No la despierta para celebrarlo
+      playAnimation(AnimationId::Love);
+      playSound(SoundId::Love);
+      break;
+    default: break;
   }
 }

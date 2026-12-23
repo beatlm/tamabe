@@ -42,6 +42,10 @@ constexpr unsigned long UI_REFRESH_MS = 50;
 constexpr unsigned long AUTOSAVE_MS = 60000;
 constexpr unsigned long BUTTON_DEBOUNCE_MS = 50;
 
+// Edad, en ciclos de PET_TICK_MS, a la que pasa a joven (15 min) y a adulta (1 h)
+constexpr unsigned long STAGE_YOUNG_TICKS = 90;
+constexpr unsigned long STAGE_ADULT_TICKS = 360;
+
 // Umbrales de las necesidades
 constexpr uint8_t LEVEL_CRITICAL = 20;
 constexpr uint8_t LEVEL_LOW = 40;

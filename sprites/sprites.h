@@ -21,6 +21,10 @@
 #include "sprite_angry.h"
 #include "sprite_dizzy.h"
 #include "sprite_love.h"
+#include "sprite_look_left.h"
+#include "sprite_look_right.h"
+#include "sprite_yawn.h"
+#include "sprite_wink.h"
 inline uint16_t colorSprite(uint8_t i) {
   switch (i) {
     case 0: return RGB565(255, 255, 255);

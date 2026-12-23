@@ -5,7 +5,7 @@
 // Formato guardado. Si cambia algun campo, hay que subir SAVE_VERSION.
 constexpr uint8_t SAVE_VERSION = 1;
 struct SaveData {
-  uint8_t version, saciedad, felicidad, energia, durmiendo, reservado[3];
+  uint8_t version, saciedad, felicidad, energia, durmiendo, agotada, reservado[2];
   uint32_t edadTicks;
 };
 
@@ -24,13 +24,14 @@ static SaveData pack(const Pet& p) {
   d.felicidad = p.felicidad;
   d.energia = p.energia;
   d.durmiendo = p.durmiendo ? 1 : 0;
+  d.agotada = p.agotada ? 1 : 0;
   d.edadTicks = p.edadTicks;
   return d;
 }
 
 static bool valid(const SaveData& d) {
   return d.version == SAVE_VERSION && d.saciedad <= 100 && d.felicidad <= 100 && d.energia <= 100 &&
-         d.durmiendo <= 1;
+         d.durmiendo <= 1 && d.agotada <= 1;
 }
 
 void initStorage() {
@@ -58,6 +59,7 @@ void loadPet(Pet& p) {
   p.felicidad = d.felicidad;
   p.energia = d.energia;
   p.durmiendo = d.durmiendo == 1;
+  p.agotada = d.agotada == 1;  // En partidas anteriores este byte era 0
   p.edadTicks = d.edadTicks;
   updatePetMood(p);
   lastData = d;

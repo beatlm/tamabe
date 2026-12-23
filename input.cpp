@@ -30,7 +30,21 @@ void initInput() {
   bPlus.prev = digitalRead(bPlus.pin);
 }
 
+// Ayuda para probar desde el monitor serie: b, j o a cambian la edad a bebe, joven o adulta.
+static void updateSerialCommands(Pet& p) {
+  if (!Serial.available())
+    return;
+  switch (Serial.read()) {
+    case 'b': p.edadTicks = 0; break;
+    case 'j': p.edadTicks = STAGE_YOUNG_TICKS; break;
+    case 'a': p.edadTicks = STAGE_ADULT_TICKS; break;
+    default: return;
+  }
+  Serial.println("Prueba: edad cambiada");
+}
+
 void updateInput(Pet& p, unsigned long now) {
+  updateSerialCommands(p);
   if (pressed(bBoot, now) && !p.durmiendo) {
     alimentar(p);
     playAnimation(AnimationId::Eat);

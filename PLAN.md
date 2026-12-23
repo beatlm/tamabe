@@ -23,13 +23,13 @@ Actualizado el 23-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 - Código con formato legible, sin cambiar lo que hace: el código máquina compilado es idéntico.
 - README, estado y plan actualizados.
 
-## Bloque C. Más vida (en curso)
+## Bloque C. Más vida (hecho y probado en placa)
 
 1. **Crecimiento:** bebé, joven y adulta. Cambian el tamaño y un adorno, no el personaje.
 2. **Sueño automático:** se duerme sola al agotarse y se despierta al recuperarse.
 3. **Gestos en reposo:** mirar a los lados, bostezar y guiñar un ojo.
 
-## Bloque D. Más juego (después de C)
+## Bloque D. Más juego (siguiente)
 
 - Menú sencillo con los tres botones.
 - Un minijuego.
