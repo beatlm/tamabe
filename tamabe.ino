@@ -5,5 +5,6 @@
 #include "input.h"
 #include "display.h"
 #include "storage.h"
+#include "sound.h"
 Pet pet;
-void setup(){Serial.begin(115200);initDisplay();initInput();initStorage();loadPet(pet);initAnimations();updateBehavior(pet);drawPetStatus(pet);}void loop(){unsigned long now=millis();updateInput(pet,now);updatePet(pet,now);updateAnimation(now);updateBehavior(pet);updateDisplay(pet,now);saveIfNeeded(pet,now);}
+void setup(){Serial.begin(115200);initDisplay();initInput();initStorage();loadPet(pet);initAnimations();updateBehavior(pet);drawPetStatus(pet);initSound();}void loop(){unsigned long now=millis();updateInput(pet,now);updatePet(pet,now);updateAnimation(now);updateBehavior(pet);updateSoundAlerts(pet);updateDisplay(pet,now);saveIfNeeded(pet,now);}

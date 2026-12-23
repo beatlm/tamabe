@@ -16,6 +16,13 @@ Auditoría del 23-12-2026 sobre el commit `bf3aa1e`. La auditoría no modificó 
 - `eat_03` (manzana mordida) y `eat_04` (masticando) tienen dibujo propio. No existen como PNG en `mascota_bk`.
 - P13 (ritmo y equilibrio) se aplaza hasta tener batería.
 
+**Etapa 5, sonido, aplicada (23-12-2026):** módulo nuevo `sound.h` / `sound.cpp`. Compila y pasa la simulación; probado en la placa; volumen bajado de 70 a 66 después de la prueba.
+
+- Melodías para comer, jugar, negarse, Love, dormir y despertar, y un aviso al pasar a estar cansada, hambrienta o triste.
+- Suena en una tarea aparte: no bloquea pantalla ni botones. Si el audio falla, el juego sigue en silencio.
+- Usa `ESP_I2S` y `Wire`, incluidas en el core. Pines nuevos en `config.h`: 7, 8, 9, 10, 12, 41 y 42, según la documentación de Waveshare.
+- Volumen en `SOUND_VOLUME` (`config.h`), de 0 a 100; 0 lo desactiva.
+
 Las secciones 1, 3, 4, 5 y 7 describen el código anterior, salvo donde se indica.
 
 **Cómo se ha comprobado cada cosa**
@@ -59,7 +66,7 @@ Los 9 pines de `config.h` coinciden con los publicados para la **Waveshare ESP32
 | Control de batería `BAT_EN` | 2 | **No** |
 | Nivel y carga de batería | 1, 3 | No |
 | Acelerómetro QMI8658 | 41, 42, 6 | No |
-| Audio ES8311 | 7–12 (I2C 41, 42) | No |
+| Audio ES8311 | 7–12 (I2C 41, 42) | Sí, solo altavoz (etapa 5) |
 | microSD | 13–18 | No |
 
 Según Waveshare, la placa lleva 16 MB de flash y 8 MB de PSRAM.
@@ -151,7 +158,7 @@ Todos usan restas sin signo, correctas ante el desbordamiento de `millis()`.
 
 | Dependencia | Versión instalada | Uso |
 |---|---|---|
-| ESP32 Arduino core | 3.2.0 | Sí; incluye `Preferences`, usada para guardar |
+| ESP32 Arduino core | 3.2.0 | Sí; incluye `Preferences` (guardado), `ESP_I2S` y `Wire` (sonido) |
 | GFX Library for Arduino | 1.6.0 | Sí, única librería externa |
 | ESP32-audioI2S, OneButton, SensorLib, U8g2, arduinoVNC, lvgl | varias | Instaladas, no usadas |
 
@@ -224,7 +231,7 @@ Cada etapa termina compilando, probada en la placa y con su commit. Se mantienen
 | **3. Guardado** (hecha y probada en placa) | `Preferences`, versión, validación y valores iniciales de las barras | P1, P10 | Los valores sobreviven a un reinicio y los datos dañados no lo bloquean |
 | **3b. Tiempo apagada** (aplazada hasta tener batería) | Guardar la hora, obtenerla al arrancar y aplicar el tiempo transcurrido con ritmo reducido y límite | – | Tras horas desenchufada, el cambio es el esperado; sin hora fiable, no se aplica ninguno |
 | **4. Reglas de juego** (hecha y probada en placa) | Límite al jugar, equilibrio, animaciones diferenciadas, Angry, Dizzy y Love; dibujar `eat_03` y `eat_04` | P6, P9, P13 | Cada estado se reconoce a simple vista |
-| **5. Ampliaciones** | Una cada vez: edad, batería (P2, cuando se disponga de ella), ahorro de energía, sonido, acelerómetro | – | Sin regresiones respecto a la etapa 4 |
+| **5. Ampliaciones** | Una cada vez: edad, batería (P2, cuando se disponga de ella), ahorro de energía, sonido (hecho y probado en placa), acelerómetro | – | Sin regresiones respecto a la etapa 4 |
 
 Dar formato al código (una función por bloque) puede hacerse tras la etapa 1, en un commit propio y sin cambios de lógica.
 
