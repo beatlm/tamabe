@@ -20,6 +20,7 @@ static const Note N_LOVE[]={{659,90},{784,90},{1047,220}};
 static const Note N_SLEEP[]={{523,160},{392,160},{330,280}};
 static const Note N_WAKE[]={{392,90},{523,90},{659,160}};
 static const Note N_ALERT[]={{880,90},{0,70},{880,90}};
+static const Note N_DIZZY[]={{587,90},{440,90},{554,90},{415,90},{523,90},{392,200}};
 
 #define MELODY(n) Melody{n,sizeof(n)/sizeof(n[0])}
 static Melody melodyFor(SoundId id){
@@ -30,6 +31,7 @@ static Melody melodyFor(SoundId id){
     case SoundId::Love:return MELODY(N_LOVE);
     case SoundId::Sleep:return MELODY(N_SLEEP);
     case SoundId::WakeUp:return MELODY(N_WAKE);
+    case SoundId::Dizzy:return MELODY(N_DIZZY);
     default:return MELODY(N_ALERT);
   }
 }
