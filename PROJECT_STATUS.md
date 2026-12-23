@@ -8,6 +8,14 @@ Auditoría del 23-12-2026 sobre el commit `bf3aa1e`. La auditoría no modificó 
 
 **Etapa 3 aplicada (23-12-2026):** P1 y P10 corregidos en `storage.cpp` y `display.cpp`. Guarda cada 60 s, solo si hay cambios, las tres necesidades, el sueño y la edad. Si los datos no son válidos, empieza una mascota nueva. Compila y pasa la simulación; probada en la placa: conserva la partida.
 
+**Etapa 4 aplicada (23-12-2026):** P6 y P9 corregidos en `pet`, `input` y `behavior`. Compila y pasa la simulación; probada en la placa con resultado correcto.
+
+- Con energía ≤ 20 no juega y muestra Angry.
+- Cansada usa Dizzy; hambrienta, Angry; triste, Sad.
+- Love aparece cuando jugar completa la felicidad.
+- `eat_03` (manzana mordida) y `eat_04` (masticando) tienen dibujo propio. No existen como PNG en `mascota_bk`.
+- P13 (ritmo y equilibrio) se aplaza hasta tener batería.
+
 Las secciones 1, 3, 4, 5 y 7 describen el código anterior, salvo donde se indica.
 
 **Cómo se ha comprobado cada cosa**
@@ -167,7 +175,7 @@ La combinación core 3.2.0 + GFX 1.6.0 **compila**. Hay una versión 4.0.0 del c
 
 **P5. [Corregido en la etapa 2; confirmado antes en la placa] Parpadeo de los indicadores** (`display.cpp:14`). Se pinta la franja de blanco y se redibuja 20 veces por segundo.
 
-**P6. Se puede jugar sin energía** (simulado). Con energía 0, jugar sigue sumando felicidad y no tiene coste.
+**P6. [Corregido en la etapa 4] Se puede jugar sin energía** (simulado). Con energía 0, jugar sigue sumando felicidad y no tiene coste.
 
 ### Prioridad baja
 
@@ -175,7 +183,7 @@ La combinación core 3.2.0 + GFX 1.6.0 **compila**. Hay una versión 4.0.0 del c
 
 **P8. [Corregido en la etapa 2] Redibujos inútiles.** Sad tiene un solo fotograma, pero se vuelve a enviar cada 650 ms (16 veces en 10 s).
 
-**P9. Hambre, cansancio y tristeza se ven igual.** Las tres usan el sprite Sad; solo las barras las distinguen.
+**P9. [Corregido en la etapa 4] Hambre, cansancio y tristeza se ven igual.** Las tres usan el sprite Sad; solo las barras las distinguen.
 
 **P10. [Corregido en la etapa 3] Las barras arrancan siempre en 100** (`display.cpp:6`). Al existir guardado, bajarán visiblemente desde 100 en cada arranque.
 
@@ -183,11 +191,11 @@ La combinación core 3.2.0 + GFX 1.6.0 **compila**. Hay una versión 4.0.0 del c
 
 **P12. Mensajes serie quizá invisibles.** En la placa genérica, «USB CDC On Boot» está desactivado; si se usa el USB nativo hay que activarlo.
 
-**P13. Equilibrio del juego.** La felicidad no baja hasta que la saciedad es menor de 30, y dormida no baja nunca. Puede ser intencionado.
+**P13. [Aplazado] Equilibrio del juego.** La felicidad no baja hasta que la saciedad es menor de 30, y dormida no baja nunca. Puede ser intencionado.
 
 ### Código duplicado o sin uso
 
-- `blink`, `eat_03` y `eat_04` son **idénticos**: 32 KB repetidos, y la segunda mitad de la animación de comer es en realidad una cara parpadeando. No es intencionado. Los PNG de `mascota_bk` también son idénticos entre sí, así que no hay original que recuperar: hay que dibujar los dos fotogramas.
+- [Corregido en la etapa 4] `blink`, `eat_03` y `eat_04` son **idénticos**: 32 KB repetidos, y la segunda mitad de la animación de comer es en realidad una cara parpadeando. No es intencionado. Los PNG de `mascota_bk` también son idénticos entre sí, así que no hay original que recuperar: hay que dibujar los dos fotogramas.
 - En `input.cpp`, los bloques de alimentar y jugar repiten el mismo patrón. Es aceptable.
 - `jugar()` comprueba `durmiendo` y `updateInput` también; `alimentar()` no lo comprueba.
 - `drawPetStatus` recibe `Pet` y no lo usa.
@@ -215,7 +223,7 @@ Cada etapa termina compilando, probada en la placa y con su commit. Se mantienen
 | **2. Pantalla** (hecha y probada en placa) | Sprite por bloques, indicadores solo al cambiar, sin redibujos inútiles | P3, P5, P8 | Misma imagen, sin parpadeo; tiempo medido antes y después |
 | **3. Guardado** (hecha y probada en placa) | `Preferences`, versión, validación y valores iniciales de las barras | P1, P10 | Los valores sobreviven a un reinicio y los datos dañados no lo bloquean |
 | **3b. Tiempo apagada** (aplazada hasta tener batería) | Guardar la hora, obtenerla al arrancar y aplicar el tiempo transcurrido con ritmo reducido y límite | – | Tras horas desenchufada, el cambio es el esperado; sin hora fiable, no se aplica ninguno |
-| **4. Reglas de juego** | Límite al jugar, equilibrio, animaciones diferenciadas, Angry, Dizzy y Love; dibujar `eat_03` y `eat_04` | P6, P9, P13 | Cada estado se reconoce a simple vista |
+| **4. Reglas de juego** (hecha y probada en placa) | Límite al jugar, equilibrio, animaciones diferenciadas, Angry, Dizzy y Love; dibujar `eat_03` y `eat_04` | P6, P9, P13 | Cada estado se reconoce a simple vista |
 | **5. Ampliaciones** | Una cada vez: edad, batería (P2, cuando se disponga de ella), ahorro de energía, sonido, acelerómetro | – | Sin regresiones respecto a la etapa 4 |
 
 Dar formato al código (una función por bloque) puede hacerse tras la etapa 1, en un commit propio y sin cambios de lógica.
