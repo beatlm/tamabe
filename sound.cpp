@@ -19,7 +19,6 @@ struct Melody {
 };
 
 static const Note N_EAT[] = {{330, 60}, {0, 200}, {392, 60}, {0, 200}, {330, 60}, {0, 200}, {392, 60}};
-static const Note N_PLAY[] = {{523, 80}, {659, 80}, {784, 140}};
 static const Note N_REFUSE[] = {{220, 140}, {0, 40}, {165, 220}};
 static const Note N_LOVE[] = {{659, 90}, {784, 90}, {1047, 220}};
 static const Note N_SLEEP[] = {{523, 160}, {392, 160}, {330, 280}};
@@ -39,7 +38,6 @@ static const Note N_HIT[] = {{196, 70}, {131, 140}};
 static Melody melodyFor(SoundId id) {
   switch (id) {
     case SoundId::Eat: return MELODY(N_EAT);
-    case SoundId::Play: return MELODY(N_PLAY);
     case SoundId::Refuse: return MELODY(N_REFUSE);
     case SoundId::Love: return MELODY(N_LOVE);
     case SoundId::Sleep: return MELODY(N_SLEEP);

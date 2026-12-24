@@ -37,9 +37,7 @@ La animación va antes que el comportamiento a propósito: así no reaparece la 
 | Cada 10 s, despierta | −1 | −1 si saciedad < 30 | −1 |
 | Cada 10 s, dormida | −1 | – | +2 |
 | Alimentar | +20 | – | – |
-| Jugar | – | +15 | −10 |
 
-- Con energía ≤ 20 no juega y se enfada.
 - Dormida no come ni juega; solo se puede despertar o limpiar.
 - Con energía 0 se duerme sola y se despierta sola al llegar a 80. Si la duermes tú, no se despierta sola.
 - Edad, contando solo el tiempo encendida: bebé, joven a los 15 min, adulta a la hora (`STAGE_*` en `config.h`).
@@ -47,7 +45,7 @@ La animación va antes que el comportamiento a propósito: así no reaparece la 
 - Minijuegos: cuestan 15 de energía y exigen más de 20. Suman 5 de felicidad más los puntos, hasta 30; sin puntos no hay premio. Carrera da además una moneda por punto.
 - En reposo hace un gesto cada 8–15 s. Los gestos se interrumpen; las acciones terminan siempre.
 - Ánimo, por prioridad: dormida, cansada (energía ≤ 20), hambrienta (saciedad ≤ 20), triste (felicidad ≤ 20), feliz (las tres ≥ 80), normal.
-- Caras: cansada usa Dizzy; hambrienta, Angry; triste, Sad. Love aparece cuando jugar completa la felicidad.
+- Caras: cansada usa Dizzy; hambrienta, Angry; triste, Sad. Love aparece al limpiar y al crecer.
 
 ## Guardado
 

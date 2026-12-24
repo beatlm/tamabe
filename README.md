@@ -10,7 +10,7 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 | PWR | – | Elegir |
 | PLUS | – | Salir |
 
-Opciones del menú: Alimentar, Jugar, Dormir (o Despertar), Limpiar, Manzanas y Carrera.
+Opciones del menú: Alimentar, Dormir (o Despertar), Limpiar, Manzanas y Carrera.
 Si la agitas, se marea; si duerme, se despierta.
 
 | Juego | Controles |

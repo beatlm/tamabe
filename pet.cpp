@@ -81,16 +81,6 @@ void alimentar(Pet& p) {
   updatePetMood(p);
 }
 
-// Devuelve false si no juega: dormida o con la energia en nivel critico.
-bool jugar(Pet& p) {
-  if (p.durmiendo || p.energia <= LEVEL_CRITICAL)
-    return false;
-  p.felicidad = limitar(p.felicidad + 15);
-  p.energia = limitar(p.energia - 10);
-  updatePetMood(p);
-  return true;
-}
-
 void alternarSueno(Pet& p) {
   p.durmiendo = !p.durmiendo;
   p.agotada = false;

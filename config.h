@@ -22,7 +22,7 @@ constexpr uint8_t PIN_I2S_DOUT = 12;
 constexpr uint8_t PIN_AUDIO_PA = 7;
 constexpr uint8_t PIN_I2C_SDA = 42;
 constexpr uint8_t PIN_I2C_SCL = 41;
-constexpr uint8_t SOUND_VOLUME = 60;  // 0-100; 0 desactiva el sonido
+constexpr uint8_t SOUND_VOLUME = 65;  // 0-100; 0 desactiva el sonido
 
 // Sensibilidad al agitar: cambio brusco minimo (milesimas de g) y cuantos hacen falta en 1 s
 constexpr int SHAKE_THRESHOLD_MG = 500;

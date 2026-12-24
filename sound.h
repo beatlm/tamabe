@@ -2,7 +2,7 @@
 #include <Arduino.h>
 #include "pet.h"
 
-enum class SoundId : uint8_t { Eat, Play, Refuse, Love, Sleep, WakeUp, Alert, Dizzy, Menu, Clean, Dirty, Coin, Hit };
+enum class SoundId : uint8_t { Eat, Refuse, Love, Sleep, WakeUp, Alert, Dizzy, Menu, Clean, Dirty, Coin, Hit };
 
 void initSound();
 // Pide un sonido y vuelve al instante; si hay otro sonando, lo sustituye.

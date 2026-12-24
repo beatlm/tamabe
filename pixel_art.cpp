@@ -11,7 +11,6 @@ static uint16_t artColor(char c) {
     case 'S': return RGB565(120, 120, 130);
     case 'T': return RGB565(190, 190, 200);
     case 'W': return RGB565(255, 255, 255);
-    case 'B': return RGB565(55, 132, 200);
     case 'N': return RGB565(150, 90, 45);
     default: return RGB565(25, 18, 33);
   }

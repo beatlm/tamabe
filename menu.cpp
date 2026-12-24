@@ -11,16 +11,16 @@
 
 enum class View : uint8_t { Home, Menu, Message, Game };
 constexpr unsigned long MENU_TIMEOUT_MS = 20000, MESSAGE_MIN_MS = 600;
-enum class Option : uint8_t { Feed, Play, Sleep, Clean, Apples, Coins };
+enum class Option : uint8_t { Feed, Sleep, Clean, Apples, Coins };
 struct OptionDef {
   Option id;
   const char* name;
   const char* const* icon;
 };
 static const OptionDef OPTIONS[] = {
-    {Option::Feed, "Alimentar", ART_APPLE}, {Option::Play, "Jugar", ART_BALL},
-    {Option::Sleep, "Dormir", ART_MOON},    {Option::Clean, "Limpiar", ART_BROOM},
-    {Option::Apples, "Manzanas", ART_TREE}, {Option::Coins, "Carrera", ART_COIN},
+    {Option::Feed, "Alimentar", ART_APPLE}, {Option::Sleep, "Dormir", ART_MOON},
+    {Option::Clean, "Limpiar", ART_BROOM},  {Option::Apples, "Manzanas", ART_TREE},
+    {Option::Coins, "Carrera", ART_COIN},
 };
 constexpr int OPTION_COUNT = sizeof(OPTIONS) / sizeof(OPTIONS[0]);
 
@@ -65,7 +65,7 @@ static void drawMenu(const Pet& p) {
   g->print(text);
   drawArt(ART_COIN, coinsX - 22, 9);
   for (int i = 0; i < OPTION_COUNT; i++) {
-    const int y = 34 + i * 30;
+    const int y = 38 + i * 36;
     const bool wakes = OPTIONS[i].id == Option::Sleep && p.durmiendo;
     if (i == selected) {
       g->fillRect(14, y, 212, 28, C_PINK);
@@ -102,20 +102,6 @@ static void feed(Pet& p) {
   Serial.println("Accion: alimentar");
 }
 
-static void play(Pet& p) {
-  const bool wasFull = p.felicidad == 100;
-  if (!jugar(p)) {
-    playAnimation(AnimationId::Angry);
-    playSound(SoundId::Refuse);
-    Serial.println("Sin energia: no quiere jugar");
-    return;
-  }
-  const bool love = !wasFull && p.felicidad == 100;
-  playAnimation(love ? AnimationId::Love : AnimationId::Jump);
-  playSound(love ? SoundId::Love : SoundId::Play);
-  Serial.println("Accion: jugar");
-}
-
 static void toggleSleep(Pet& p) {
   const bool was = p.durmiendo;
   alternarSueno(p);
@@ -142,7 +128,6 @@ static void choose(Pet& p, unsigned long now) {
   }
   switch (option) {
     case Option::Feed: feed(p); break;
-    case Option::Play: play(p); break;
     case Option::Sleep: toggleSleep(p); break;
     case Option::Clean:
       if (!limpiar(p)) {

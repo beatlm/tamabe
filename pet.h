@@ -20,7 +20,6 @@ PetEvent updatePet(Pet&, unsigned long);
 LifeStage lifeStage(const Pet&);
 void updatePetMood(Pet&);
 void alimentar(Pet&);
-bool jugar(Pet&);
 void alternarSueno(Pet&);
 bool limpiar(Pet&);           // false si ya estaba limpia
 bool empezarMinijuego(Pet&);  // Gasta energia; false si esta dormida o cansada
