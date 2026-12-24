@@ -5,9 +5,12 @@
 // Formato guardado. Si cambia algun campo, hay que subir SAVE_VERSION.
 constexpr uint8_t SAVE_VERSION = 2;
 struct SaveData {
-  uint8_t version, saciedad, felicidad, energia, durmiendo, agotada, suciedad, reservado;
+  uint8_t version, saciedad, felicidad, energia, durmiendo, agotada, suciedad;
+  uint8_t perro;  // Antes de la tienda este byte era 0, que es "sin perro"
   uint32_t edadTicks;
-  uint16_t monedas, reservado2;  // Desde la version 2
+  uint16_t monedas;  // Desde la version 2
+  uint8_t enferma;   // Antes era 0, que es "sana"
+  uint8_t reservado;
 };
 
 constexpr size_t SAVE_V1_SIZE = 12;  // La version 1 acababa en edadTicks
@@ -30,12 +33,15 @@ static SaveData pack(const Pet& p) {
   d.suciedad = p.suciedad;
   d.edadTicks = p.edadTicks;
   d.monedas = p.monedas;
+  d.perro = (uint8_t)p.perro;
+  d.enferma = p.enferma ? 1 : 0;
   return d;
 }
 
 static bool valid(const SaveData& d) {
   return d.version == SAVE_VERSION && d.saciedad <= 100 && d.felicidad <= 100 && d.energia <= 100 &&
-         d.durmiendo <= 1 && d.agotada <= 1 && d.suciedad <= DIRT_MAX && d.monedas <= COINS_MAX;
+         d.durmiendo <= 1 && d.agotada <= 1 && d.suciedad <= DIRT_MAX && d.monedas <= COINS_MAX &&
+         d.perro <= (uint8_t)Dog::Out && d.enferma <= 1;
 }
 
 void initStorage() {
@@ -72,6 +78,8 @@ void loadPet(Pet& p) {
   p.suciedad = d.suciedad;
   p.edadTicks = d.edadTicks;
   p.monedas = d.monedas;
+  p.perro = (Dog)d.perro;
+  p.enferma = d.enferma == 1;
   updatePetMood(p);
   lastData = d;
   Serial.println("Partida cargada");

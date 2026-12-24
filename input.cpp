@@ -29,7 +29,7 @@ void initInput() {
 }
 
 // Ayuda para probar desde el monitor serie: b, j o a cambian la edad a bebe, joven o adulta;
-// c ensucia y e llena la energia.
+// c ensucia, e llena la energia m da 100 monedas y x pone enfermo al bebe.
 void updateSerialCommands(Pet& p) {
   if (!Serial.available())
     return;
@@ -44,6 +44,16 @@ void updateSerialCommands(Pet& p) {
     case 'e':
       p.energia = 100;
       updatePetMood(p);
+      break;
+    case 'm': p.monedas = min(p.monedas + 100, (int)COINS_MAX); break;
+    case 'x':
+      enfermar(p);
+      if (!p.enferma) {
+        Serial.println("Solo enferma el bebe: envia antes b");
+        return;
+      }
+      if (p.durmiendo)
+        Serial.println("Esta dormida: se vera enferma al despertar");
       break;
     default: return;
   }

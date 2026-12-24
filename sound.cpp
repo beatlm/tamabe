@@ -178,6 +178,7 @@ void updateSoundAlerts(const Pet& p) {
   if (actionAnimationActive() || p.mood == last)
     return;  // Espera a que acabe la accion
   last = p.mood;
-  if (last == PetMood::Tired || last == PetMood::Hungry || last == PetMood::Sad)
+  if (last == PetMood::Tired || last == PetMood::Hungry || last == PetMood::Sad ||
+      last == PetMood::Sick)
     playSound(SoundId::Alert);
 }

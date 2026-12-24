@@ -19,12 +19,21 @@ static const AnimationDef A_EAT = {
     4,
     260,
     false};
+static const AnimationDef A_SNACK = {{{idle_01, &BABY_IDLE_01, Bite::Beside},
+                                      {happy_02, &BABY_HAPPY_02, Bite::Whole},
+                                      {happy_02, &BABY_HAPPY_02, Bite::Bitten},
+                                      {eat_04, &BABY_EAT_04, Bite::None}},
+                                     4,
+                                     350,
+                                     false};
 static const AnimationDef A_SLEEP = {
     {{sleep_01, &BABY_SLEEP_01}, {sleep_02, &BABY_SLEEP_02}, {sleep_03, &BABY_SLEEP_03}}, 3, 700, true};
 static const AnimationDef A_WAKE = {{{wake_up, &BABY_WAKE_UP}}, 1, 450, false};
 static const AnimationDef A_SAD = {{{sad, &BABY_SAD}}, 1, 650, true};
 static const AnimationDef A_ANGRY = {{{angry, &BABY_ANGRY}}, 1, 600, true};
 static const AnimationDef A_DIZZY = {{{dizzy, &BABY_DIZZY}}, 1, 1500, true};
+// Solo enferma el bebe; el sprite grande es de reserva
+static const AnimationDef A_SICK = {{{dizzy, &BABY_SICK_01}, {dizzy, &BABY_SICK_02}}, 2, 500, true};
 static const AnimationDef A_LOVE = {{{love, &BABY_LOVE}}, 1, 500, false};
 static const AnimationDef A_LOOK = {
     {{look_left, &BABY_LOOK_LEFT}, {idle_01, &BABY_IDLE_01}, {look_right, &BABY_LOOK_RIGHT}}, 3, 500, false};
@@ -45,11 +54,13 @@ static const AnimationDef* get(AnimationId id) {
     case AnimationId::Happy: return &A_HAPPY;
     case AnimationId::Jump: return &A_JUMP;
     case AnimationId::Eat: return &A_EAT;
+    case AnimationId::Snack: return &A_SNACK;
     case AnimationId::Sleep: return &A_SLEEP;
     case AnimationId::WakeUp: return &A_WAKE;
     case AnimationId::Sad: return &A_SAD;
     case AnimationId::Angry: return &A_ANGRY;
     case AnimationId::Dizzy: return &A_DIZZY;
+    case AnimationId::Sick: return &A_SICK;
     case AnimationId::Love: return &A_LOVE;
     case AnimationId::Look: return &A_LOOK;
     case AnimationId::Yawn: return &A_YAWN;

@@ -64,6 +64,19 @@ static const BabyPart SPARK = {14, -3, {"..O", ".O.", "O.."}};
 static const BabyPart SHADOW_LOW = {3, 15, {".LLLLLLL."}};
 static const BabyPart SHADOW_HIGH = {4, 17, {".LLLLL."}};
 
+// Enfermo, copiado de sprites/babymuchienfermo.piskel y apoyado en el suelo. Se encoge en el segundo fotograma.
+static const BabyPart SICK_BODY_01 = {
+    1,
+    2,
+    {"..KKKKKKKKK..", ".KYYYYYYYYYK.", "KYYYYYYYYYYYK", "KYYYYYYYYYYYK", "KYYYYYYYYYYYK", "KYKKKKYKKKKYK",
+     "KYYYYYYYYYYYK", "KYYYYYYYYYYYK", "KYYYYKKKYYYYK", "KYYYYYYYYYYYK", ".KKKKKKKKKKK."}};
+static const BabyPart SICK_BODY_02 = {2,
+                                      4,
+                                      {".KKKKKKKKK.", "KYYYYYYYYYK", "KYYYYYYYYYK", "KYYYYYYYYYK", "KYKKKYKKKYK",
+                                       "KYYYYYYYYYK", "KYYYKKKYYYK", "KYYYYYYYYYK", ".KKKKKKKKK."}};
+static const BabyPart SICK_MARKS_01 = {14, -3, {".K.", "KKK", ".K.", "...", "K.."}};
+static const BabyPart SICK_MARKS_02 = {13, -1, {"..K.", ".KKK", "..K.", "....", "K..."}};
+
 // Posturas, con el mismo nombre que los sprites grandes
 static const BabyPose BABY_IDLE_01 = {0, {&BABY_BODY, &EYES_OPEN, &MOUTH_SMILE}};
 static const BabyPose BABY_IDLE_02 = {-2, {&BABY_BODY, &EYES_OPEN, &MOUTH_SMILE}};
@@ -89,3 +102,5 @@ static const BabyPose BABY_LOOK_LEFT = {0, {&BABY_BODY, &EYES_LEFT, &MOUTH_SMILE
 static const BabyPose BABY_LOOK_RIGHT = {0, {&BABY_BODY, &EYES_RIGHT, &MOUTH_SMILE}};
 static const BabyPose BABY_YAWN = {0, {&BABY_BODY, &EYES_CLOSED, &MOUTH_YAWN}};
 static const BabyPose BABY_WINK = {0, {&BABY_BODY, &EYES_WINK, &MOUTH_OPEN}};
+static const BabyPose BABY_SICK_01 = {0, {&SICK_BODY_01, &SICK_MARKS_01}};
+static const BabyPose BABY_SICK_02 = {0, {&SICK_BODY_02, &SICK_MARKS_02}};

@@ -50,8 +50,11 @@ constexpr unsigned long STAGE_ADULT_TICKS = 360;
 constexpr unsigned long DIRT_TICKS = 30;
 constexpr uint8_t DIRT_MAX = 3;
 
+// Enfermedad del bebe: ciclos seguidos despierto con suciedad o hambre critica (3 min)
+constexpr uint8_t SICK_TICKS = 18;
+
 // Minijuegos
-constexpr uint8_t GAME_ENERGY = 15;
+constexpr uint8_t GAME_ENERGY = 1;
 constexpr uint16_t COINS_MAX = 9999;
 
 // Umbrales de las necesidades

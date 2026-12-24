@@ -6,6 +6,9 @@
 #include "stage_art.h"
 #include "baby_art.h"
 #include "room_art.h"
+#include "dog.h"
+#include "dog_art.h"
+#include "pixel_art.h"
 
 static Arduino_DataBus* bus = new Arduino_ESP32SPI(PIN_LCD_DC, PIN_LCD_CS, PIN_LCD_SCK, PIN_LCD_MOSI, -1);
 static Arduino_GFX* gfx = new Arduino_ST7789(bus, PIN_LCD_RST, 0, true, SCREEN_W, SCREEN_H);
@@ -14,11 +17,16 @@ static int shownS = 100, shownF = 100, shownE = 100;
 static uint16_t palette[256];
 // Colores de la habitacion en la paleta, detras de los de los sprites: primero los de dia y luego los de noche.
 constexpr int ROOM_FIRST = 16;
+// Despues, los de pixel_art, uno por letra de la A a la Z.
+constexpr int ART_FIRST = 64;
+static_assert(ROOM_FIRST + 2 * ROOM_COLOR_COUNT <= ART_FIRST, "Demasiados colores en la habitacion");
 static uint8_t roomIndex[128];
 static bool night = false;  // De noche mientras duerme
 static void initPalette() {
   for (int i = 0; i < 256; i++)
     palette[i] = colorSprite(i);
+  for (char c = 'A'; c <= 'Z'; c++)
+    palette[ART_FIRST + c - 'A'] = artColor(c);
   for (int i = 0; i < ROOM_COLOR_COUNT; i++) {
     palette[ROOM_FIRST + i] = ROOM_COLORS[i].day;
     palette[ROOM_FIRST + ROOM_COLOR_COUNT + i] = ROOM_COLORS[i].night;
@@ -37,27 +45,7 @@ constexpr int PET_X = SPRITE_X, PET_Y = SPRITE_Y - CANVAS_TOP;  // Lugar del lie
 constexpr int GROUND_Y = 97;  // Linea de los pies en el sprite: no se mueve al escalar
 constexpr int CENTER_X = SPRITE_W / 2;
 constexpr uint8_t OUTLINE = 3;  // Color del contorno
-static uint8_t canvas[CANVAS_H * SPRITE_W];
-
-// Rellena el lienzo con el trozo de habitacion que ocupa ese rectangulo de la pantalla.
-static void composeRoom(int x0, int y0, int w, int h) {
-  const int shift = night ? ROOM_COLOR_COUNT : 0;
-  for (int y = 0; y < h; y++) {
-    const char* row = ROOM_ART[(y0 + y - ROOM_Y) / ROOM_CELL];
-    for (int x = 0; x < w; x++)
-      canvas[y * w + x] = roomIndex[(uint8_t)row[(x0 + x) / ROOM_CELL]] + shift;
-  }
-}
-
-// Dibuja un rectangulo de la habitacion, por franjas que caben en el lienzo.
-static void drawRoom(int x, int y, int w, int h) {
-  const int rows = (int)sizeof(canvas) / w;
-  for (int done = 0; done < h; done += rows) {
-    const int n = min(rows, h - done);
-    composeRoom(x, y + done, w, n);
-    gfx->drawIndexedBitmap(x, y + done, canvas, palette, w, n);
-  }
-}
+static uint8_t canvas[CANVAS_H * SPRITE_W];  // Solo la mascota; 0 es transparente
 
 // Division con redondeo hacia abajo, tambien con negativos.
 static int scaled(int distance, int size) {
@@ -129,12 +117,9 @@ static void composeGrown(const uint8_t* s, const StageArt& art, int size) {
 constexpr int BABY_CELL = 4, BABY_CELL_MINI = 3;
 constexpr int MINI_SIZE = 64;
 
-// Compone en el lienzo la mascota de esa edad: a tamano normal sobre la habitacion, o de minijuego sobre transparente.
+// Compone en el lienzo la mascota de esa edad, a tamano normal o de minijuego.
 static void composePet(const AnimationFrame& frame, LifeStage stage, bool mini) {
-  if (mini)
-    memset(canvas, 0, sizeof(canvas));
-  else
-    composeRoom(PET_X, PET_Y, SPRITE_W, CANVAS_H);
+  memset(canvas, 0, sizeof(canvas));
   if (stage == LifeStage::Baby) {
     composeBaby(*frame.baby, mini ? BABY_CELL_MINI : BABY_CELL);
     return;
@@ -143,9 +128,24 @@ static void composePet(const AnimationFrame& frame, LifeStage stage, bool mini) 
   composeGrown(frame.sprite, art, mini ? MINI_SIZE : art.size);
 }
 
-static void drawPet(const AnimationFrame& frame, LifeStage stage) {
-  composePet(frame, stage, false);
-  gfx->drawIndexedBitmap(PET_X, PET_Y, canvas, palette, SPRITE_W, CANVAS_H);
+static const char* const* snack = ART_COOKIE;
+
+void setSnack(const char* const* icon) {
+  snack = icon;
+}
+
+// Comida de la tienda, a triple tamano, junto a la boca. Mordida le falta la parte de la izquierda.
+static void composeSnack(Bite bite) {
+  if (bite == Bite::None)
+    return;
+  constexpr int CELL = 3, Y = 86;
+  const int x0 = bite == Bite::Beside ? 90 : 56;
+  for (int y = 0; y < 8 * CELL; y++)
+    for (int x = bite == Bite::Bitten ? 4 * CELL : 0; x < 8 * CELL; x++) {
+      const char c = snack[y / CELL][x / CELL];
+      if (c != '.')
+        canvas[(Y + y) * SPRITE_W + x0 + x] = ART_FIRST + c - 'A';
+    }
 }
 
 static uint16_t levelColor(int v) {
@@ -204,31 +204,91 @@ static void updateBar(int x, int& shown, int target) {
     bar(x, 12, shown);
 }
 
-// Caca de 12x10 a doble tamano. K contorno, M marron, W blanco.
+// Caca de 12x10 a doble tamano, con los colores de pixel_art.
+constexpr int DIRT_X = 36, DIRT_STEP = 72;
 constexpr int DIRT_COLS = 12, DIRT_ROWS = 10, DIRT_Y = 204;
 static const char* const ART_DIRT[DIRT_ROWS] = {
-    ".....KK.....", "....KMMK....", "...KMMMK....", "..KMMMMMK...", "..KMMMMMMK..",
-    ".KMWKMWKMK..", ".KMWKMWKMMK.", "KMMMMMMMMMMK", "KMMMMMMMMMMK", ".KKKKKKKKKK."};
+    ".....KK.....", "....KNNK....", "...KNNNK....", "..KNNNNNK...", "..KNNNNNNK..",
+    ".KNWKNWKNK..", ".KNWKNWKNNK.", "KNNNNNNNNNNK", "KNNNNNNNNNNK", ".KKKKKKKKKK."};
 static int shownDirt = 0;
 
-static void drawDirt(int amount) {
-  shownDirt = amount;
-  for (int i = 0; i < DIRT_MAX; i++) {
-    const int x0 = 36 + i * 72;
-    if (i >= amount) {
-      drawRoom(x0, DIRT_Y, DIRT_COLS * 2, DIRT_ROWS * 2);
-      continue;
-    }
-    for (int y = 0; y < DIRT_ROWS; y++)
-      for (int x = 0; x < DIRT_COLS; x++) {
-        const char c = ART_DIRT[y][x];
-        if (c != '.')
-          gfx->fillRect(x0 + x * 2, DIRT_Y + y * 2, 2, 2,
-                        c == 'M'   ? RGB565(150, 90, 45)
-                        : c == 'W' ? RGB565_WHITE
-                                   : RGB565(25, 18, 33));
-      }
+// La escena se pinta por capas en una franja en memoria y se envia ya terminada: nada parpadea al cruzarse.
+struct Area {
+  int x, y, w, h;
+};
+static uint8_t band[SPRITE_W * CANVAS_H];
+
+static void composeRoom(const Area& a) {
+  const int shift = night ? ROOM_COLOR_COUNT : 0;
+  for (int y = 0; y < a.h; y++) {
+    const char* row = ROOM_ART[(a.y + y - ROOM_Y) / ROOM_CELL];
+    for (int x = 0; x < a.w; x++)
+      band[y * a.w + x] = roomIndex[(uint8_t)row[(a.x + x) / ROOM_CELL]] + shift;
   }
+}
+
+// Dibujo de pixel_art a doble tamano, en (left, top) de la pantalla; solo la parte que cae en el area.
+static void composeArt(const Area& a, const char* const* art, int cols, int rows, int left, int top, bool mirrored) {
+  for (int y = max(a.y, top); y < min(a.y + a.h, top + rows * 2); y++)
+    for (int x = max(a.x, left); x < min(a.x + a.w, left + cols * 2); x++) {
+      const int col = (x - left) / 2;
+      const char c = art[(y - top) / 2][mirrored ? cols - 1 - col : col];
+      if (c != '.')
+        band[(y - a.y) * a.w + x - a.x] = ART_FIRST + c - 'A';
+    }
+}
+
+static void composePetLayer(const Area& a) {
+  for (int y = max(a.y, PET_Y); y < min(a.y + a.h, PET_Y + CANVAS_H); y++)
+    for (int x = max(a.x, PET_X); x < min(a.x + a.w, PET_X + SPRITE_W); x++) {
+      const uint8_t color = canvas[(y - PET_Y) * SPRITE_W + x - PET_X];
+      if (color)
+        band[(y - a.y) * a.w + x - a.x] = color;
+    }
+}
+
+constexpr int BED_X = 4, BED_Y = 120;  // Junto a la pared, bajo la ventana
+constexpr int DOG_W = DOG_COLS * 2, DOG_H = DOG_ROWS * 2;
+static DogView shownDog{nullptr, 0, 0, false};
+static bool bedShown = false;
+
+// Pinta un trozo de la escena con todo lo que hay en el, de atras hacia delante.
+static void drawArea(const Area& whole) {
+  const int rows = (int)sizeof(band) / whole.w;
+  for (int done = 0; done < whole.h; done += rows) {
+    const Area a{whole.x, whole.y + done, whole.w, min(rows, whole.h - done)};
+    composeRoom(a);
+    if (bedShown)
+      composeArt(a, night ? ART_BED_ASLEEP : ART_BED, BED_COLS, BED_ROWS, BED_X, BED_Y, false);
+    const bool dogBehind = shownDog.feet < SPRITE_Y + GROUND_Y;
+    if (!dogBehind)
+      composePetLayer(a);
+    if (shownDog.art)
+      composeArt(a, shownDog.art, DOG_COLS, DOG_ROWS, shownDog.x, shownDog.feet - DOG_H, shownDog.mirrored);
+    if (dogBehind)
+      composePetLayer(a);
+    for (int i = 0; i < shownDirt; i++)
+      composeArt(a, ART_DIRT, DIRT_COLS, DIRT_ROWS, DIRT_X + i * DIRT_STEP, DIRT_Y, false);
+    gfx->drawIndexedBitmap(a.x, a.y, band, palette, a.w, a.h);
+  }
+}
+
+static void composeCurrentPet(LifeStage stage) {
+  const AnimationFrame frame = currentFrame();
+  composePet(frame, stage, false);
+  composeSnack(frame.bite);
+}
+
+// Repinta de una vez donde estaba el perro y donde esta ahora.
+static void moveDog() {
+  const DogView before = shownDog;
+  shownDog = dogView();
+  if (!shownDog.art || !before.art)
+    return;  // Aparece o desaparece con la escena entera
+  if (before.art == shownDog.art && before.x == shownDog.x && before.feet == shownDog.feet)
+    return;
+  const int x = min(before.x, shownDog.x), y = min(before.feet, shownDog.feet) - DOG_H;
+  drawArea({x, y, max(before.x, shownDog.x) + DOG_W - x, max(before.feet, shownDog.feet) - y});
 }
 
 void initDisplay() {
@@ -256,16 +316,15 @@ static void drawPetStatus(const Pet& p) {
   bar(186, 12, shownE);
 }
 
-// Todo menos las barras. La habitacion se dibuja alrededor de la mascota para que no parpadee.
+// Todo menos las barras.
 static void drawScene(const Pet& p) {
   night = p.durmiendo;
-  const int right = PET_X + SPRITE_W, bottom = PET_Y + CANVAS_H;
-  drawRoom(0, ROOM_Y, SCREEN_W, PET_Y - ROOM_Y);
-  drawRoom(0, PET_Y, PET_X, CANVAS_H);
-  drawRoom(right, PET_Y, SCREEN_W - right, CANVAS_H);
-  drawRoom(0, bottom, SCREEN_W, SCREEN_H - bottom);
-  drawPet(currentFrame(), lifeStage(p));
-  drawDirt(p.suciedad);
+  bedShown = p.perro == Dog::Out;
+  shownDirt = p.suciedad;
+  updateDog(p, millis());
+  shownDog = dogView();
+  composeCurrentPet(lifeStage(p));
+  drawArea({0, ROOM_Y, SCREEN_W, SCREEN_H - ROOM_Y});
 }
 
 void updateDisplay(const Pet& p, unsigned long now) {
@@ -273,12 +332,20 @@ void updateDisplay(const Pet& p, unsigned long now) {
   const bool grew = shownStage != lifeStage(p);
   shownStage = lifeStage(p);
   const bool frameChanged = animationFrameChanged();
-  if (night != p.durmiendo)
+  if (night != p.durmiendo) {
     drawScene(p);
-  else if (frameChanged || grew)
-    drawPet(currentFrame(), shownStage);
-  if (shownDirt != p.suciedad)
-    drawDirt(p.suciedad);
+  } else {
+    if (frameChanged || grew) {
+      composeCurrentPet(shownStage);
+      drawArea({PET_X, PET_Y, SPRITE_W, CANVAS_H});
+    }
+    if (shownDirt != p.suciedad) {
+      shownDirt = p.suciedad;
+      drawArea({DIRT_X, DIRT_Y, (DIRT_MAX - 1) * DIRT_STEP + DIRT_COLS * 2, DIRT_ROWS * 2});
+    }
+    updateDog(p, now);
+    moveDog();
+  }
   if (now - lastRefresh >= UI_REFRESH_MS) {
     lastRefresh = now;
     updateBar(23, shownS, p.saciedad);
@@ -311,6 +378,13 @@ Arduino_GFX* overlay() {
 
 void flushOverlay() {
   overlayCanvas->flush();
+}
+
+void drawDogPreview(int x, int y, int cell) {
+  for (int row = 0; row < DOG_ROWS; row++)
+    for (int col = 0; col < DOG_COLS; col++)
+      if (ART_DOG[row][col] != '.')
+        overlayCanvas->fillRect(x + col * cell, y + row * cell, cell, cell, artColor(ART_DOG[row][col]));
 }
 
 void drawMiniPet(const AnimationFrame& frame, LifeStage stage, int x, int groundY) {

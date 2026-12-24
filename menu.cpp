@@ -6,21 +6,23 @@
 #include "display.h"
 #include "games.h"
 #include "pixel_art.h"
+#include "shop.h"
 #include "sound.h"
 #include "storage.h"
 
-enum class View : uint8_t { Home, Menu, Message, Game };
+enum class View : uint8_t { Home, Menu, Food, Extras, Message, Game };
 constexpr unsigned long MENU_TIMEOUT_MS = 20000, MESSAGE_MIN_MS = 600;
-enum class Option : uint8_t { Feed, Sleep, Clean, Apples, Coins };
+enum class Option : uint8_t { Cure, Feed, Sleep, Clean, Apples, Coins, Extras };
 struct OptionDef {
   Option id;
   const char* name;
   const char* const* icon;
 };
 static const OptionDef OPTIONS[] = {
+    {Option::Cure, "Curar", ART_MEDICINE},  // Solo aparece si esta enferma
     {Option::Feed, "Alimentar", ART_APPLE}, {Option::Sleep, "Dormir", ART_MOON},
     {Option::Clean, "Limpiar", ART_BROOM},  {Option::Apples, "Manzanas", ART_TREE},
-    {Option::Coins, "Carrera", ART_COIN},
+    {Option::Coins, "Carrera", ART_COIN},   {Option::Extras, "Complementos", ART_GIFT},
 };
 constexpr int OPTION_COUNT = sizeof(OPTIONS) / sizeof(OPTIONS[0]);
 
@@ -51,33 +53,110 @@ static void goHome(const Pet& p) {
   drawHome(p);
 }
 
-static void drawMenu(const Pet& p) {
+// Titulo a la izquierda y monedas a la derecha.
+static void drawHeader(const char* title, const Pet& p) {
   Arduino_GFX* g = overlay();
   g->fillScreen(C_WHITE);
   g->setTextSize(2);
   g->setTextColor(C_INK);
   g->setCursor(20, 10);
-  g->print("MENU");
+  g->print(title);
   char text[12];
   snprintf(text, sizeof(text), "%u", (unsigned)p.monedas);
   const int coinsX = 220 - (int)strlen(text) * 12;
   g->setCursor(coinsX, 10);
   g->print(text);
   drawArt(ART_COIN, coinsX - 22, 9);
+}
+
+// Fila de una lista; note va a la derecha y puede ser "".
+static void drawRow(int y, bool active, const char* const* icon, const char* name, const char* note) {
+  Arduino_GFX* g = overlay();
+  if (active) {
+    g->fillRect(14, y, 212, 28, C_PINK);
+    g->fillRect(18, y + 3, 22, 22, C_WHITE);
+  }
+  drawArt(icon, 21, y + 6);
+  g->setTextSize(2);
+  g->setTextColor(active ? C_WHITE : C_INK);
+  g->setCursor(52, y + 7);
+  g->print(name);
+  g->setCursor(220 - (int)strlen(note) * 12, y + 7);
+  g->print(note);
+}
+
+static bool available(int option, const Pet& p) {
+  return OPTIONS[option].id != Option::Cure || p.enferma;
+}
+
+static void drawMenu(const Pet& p) {
+  drawHeader("MENU", p);
+  const int step = p.enferma ? 27 : 30;  // Con una opcion mas, las filas se juntan
+  int y = p.enferma ? 32 : 34;
   for (int i = 0; i < OPTION_COUNT; i++) {
-    const int y = 38 + i * 36;
+    if (!available(i, p))
+      continue;
     const bool wakes = OPTIONS[i].id == Option::Sleep && p.durmiendo;
-    if (i == selected) {
-      g->fillRect(14, y, 212, 28, C_PINK);
-      g->fillRect(18, y + 3, 22, 22, C_WHITE);
-    }
-    drawArt(wakes ? ART_SUN : OPTIONS[i].icon, 21, y + 6);
-    g->setTextColor(i == selected ? C_WHITE : C_INK);
-    g->setCursor(52, y + 7);
-    g->print(wakes ? "Despertar" : OPTIONS[i].name);
+    drawRow(y, i == selected, wakes ? ART_SUN : OPTIONS[i].icon, wakes ? "Despertar" : OPTIONS[i].name, "");
+    y += step;
   }
   centered("BOOT siguiente  PWR elegir  PLUS salir", 224, 1, C_GRAY);
   flushOverlay();
+}
+
+static void drawFood(const Pet& p) {
+  drawHeader("COMIDA", p);
+  char text[12];
+  for (int i = 0; i < FOOD_COUNT; i++) {
+    snprintf(text, sizeof(text), "%u", (unsigned)FOODS[i].price);
+    drawRow(38 + i * 36, i == selected, FOODS[i].icon, FOODS[i].name, FOODS[i].price ? text : "Gratis");
+  }
+  // Lo que suma la comida elegida
+  Arduino_GFX* g = overlay();
+  g->setTextColor(C_INK);
+  drawArt(ART_APPLE, 52, 192);
+  snprintf(text, sizeof(text), "+%u", FOODS[selected].saciedad);
+  g->setCursor(74, 193);
+  g->print(text);
+  drawArt(ART_HEART, 136, 193);
+  snprintf(text, sizeof(text), "+%u", FOODS[selected].felicidad);
+  g->setCursor(158, 193);
+  g->print(text);
+  centered("BOOT siguiente  PWR elegir  PLUS volver", 224, 1, C_GRAY);
+  flushOverlay();
+}
+
+static void drawExtras(const Pet& p) {
+  drawHeader("TIENDA", p);
+  char price[12];
+  snprintf(price, sizeof(price), "%u", (unsigned)DOG_PRICE);
+  drawRow(38, true, ART_DOG_FACE, "Perro",
+          p.perro == Dog::None  ? price
+          : p.perro == Dog::Out ? "Guardar"
+                                : "Sacar");
+  drawDogPreview(68, 92, 4);
+  centered("Perro salchicha", 170, 2, C_INK);
+  centered("PWR elegir  PLUS volver", 224, 1, C_GRAY);
+  flushOverlay();
+}
+
+static void openList(View v, const Pet& p, unsigned long now) {
+  selected = 0;
+  playSound(SoundId::Menu);
+  show(v, now);
+  if (v == View::Food)
+    drawFood(p);
+  else
+    drawExtras(p);
+}
+
+static void openMenu(Option option, const Pet& p, unsigned long now) {
+  selected = 0;
+  while (OPTIONS[selected].id != option)
+    selected++;
+  playSound(SoundId::Menu);
+  show(View::Menu, now);
+  drawMenu(p);
 }
 
 static void showMessage(const char* title, const char* line1, const char* line2, unsigned long now) {
@@ -95,11 +174,53 @@ static void refuse(const char* reason, unsigned long now) {
   showMessage("AHORA NO", reason, "", now);
 }
 
-static void feed(Pet& p) {
-  alimentar(p);
-  playAnimation(AnimationId::Eat);
+// Cobra, o avisa de cuanto falta y devuelve false.
+static bool charge(Pet& p, uint16_t price, unsigned long now) {
+  if (pagar(p, price))
+    return true;
+  char text[24];
+  snprintf(text, sizeof(text), "Te faltan %u", (unsigned)(price - p.monedas));
+  playSound(SoundId::Refuse);
+  showMessage("SIN MONEDAS", text, "", now);
+  return false;
+}
+
+static void chooseFood(Pet& p, unsigned long now) {
+  const Food& food = FOODS[selected];
+  // No deja gastar monedas si no va a servir de nada.
+  if (food.price > 0 && p.saciedad == 100 && p.felicidad == 100) {
+    refuse("Esta llena", now);
+    return;
+  }
+  if (!charge(p, food.price, now))
+    return;
+  alimentar(p, food.saciedad, food.felicidad);
+  if (food.price > 0) {
+    savePet(p);
+    setSnack(food.icon);
+  }
+  playAnimation(food.price > 0 ? AnimationId::Snack : AnimationId::Eat);
   playSound(SoundId::Eat);
   Serial.println("Accion: alimentar");
+  goHome(p);
+}
+
+// La primera vez lo compra; despues lo guarda o lo saca.
+static void chooseDog(Pet& p, unsigned long now) {
+  if (p.perro == Dog::None) {
+    if (!charge(p, DOG_PRICE, now))
+      return;
+    p.perro = Dog::Out;
+    playSound(SoundId::Love);
+    if (!p.durmiendo)
+      playAnimation(AnimationId::Love);
+    Serial.println("Comprado: perro salchicha");
+  } else {
+    p.perro = p.perro == Dog::Out ? Dog::Hidden : Dog::Out;
+    playSound(SoundId::Menu);
+  }
+  savePet(p);
+  goHome(p);
 }
 
 static void toggleSleep(Pet& p) {
@@ -119,15 +240,26 @@ static void clean(Pet& p) {
   Serial.println("Accion: limpiar");
 }
 
+static void cure(Pet& p) {
+  curar(p);
+  savePet(p);
+  playSound(SoundId::Love);
+  if (!p.durmiendo)
+    playAnimation(AnimationId::Love);
+  Serial.println("Accion: curar");
+}
+
 static void choose(Pet& p, unsigned long now) {
   const Option option = OPTIONS[selected].id;
-  // Dormida solo se puede despertar o limpiar.
-  if (p.durmiendo && option != Option::Sleep && option != Option::Clean) {
+  // Dormida no come ni juega.
+  if (p.durmiendo && (option == Option::Feed || option == Option::Apples || option == Option::Coins)) {
     refuse("Esta dormida", now);
     return;
   }
   switch (option) {
-    case Option::Feed: feed(p); break;
+    case Option::Cure: cure(p); break;
+    case Option::Feed: openList(View::Food, p, now); return;
+    case Option::Extras: openList(View::Extras, p, now); return;
     case Option::Sleep: toggleSleep(p); break;
     case Option::Clean:
       if (!limpiar(p)) {
@@ -140,7 +272,7 @@ static void choose(Pet& p, unsigned long now) {
     case Option::Apples:
     case Option::Coins:
       if (!empezarMinijuego(p)) {
-        refuse("Esta cansada", now);
+        refuse(p.enferma ? "Esta enferma" : "Esta cansada", now);
         return;
       }
       game = option == Option::Apples ? GameId::Apples : GameId::Coins;
@@ -173,10 +305,29 @@ bool updateMenu(Pet& p, const Buttons& b, unsigned long now) {
         Serial.println("ERROR: sin memoria para el menu");
         return false;
       }
-      selected = 0;
-      playSound(SoundId::Menu);
-      show(View::Menu, now);
-      drawMenu(p);
+      openMenu(p.enferma ? Option::Cure : Option::Feed, p, now);
+      break;
+    case View::Food:
+      if (now - viewSince >= MENU_TIMEOUT_MS) {
+        goHome(p);
+      } else if (b.plusPressed) {
+        openMenu(Option::Feed, p, now);
+      } else if (b.pwrPressed) {
+        chooseFood(p, now);
+      } else if (b.bootPressed) {
+        selected = (selected + 1) % FOOD_COUNT;
+        playSound(SoundId::Menu);
+        show(View::Food, now);
+        drawFood(p);
+      }
+      break;
+    case View::Extras:
+      if (now - viewSince >= MENU_TIMEOUT_MS)
+        goHome(p);
+      else if (b.plusPressed)
+        openMenu(Option::Extras, p, now);
+      else if (b.pwrPressed)
+        chooseDog(p, now);
       break;
     case View::Menu:
       if (b.plusPressed || now - viewSince >= MENU_TIMEOUT_MS) {
@@ -184,7 +335,9 @@ bool updateMenu(Pet& p, const Buttons& b, unsigned long now) {
       } else if (b.pwrPressed) {
         choose(p, now);
       } else if (b.bootPressed) {
-        selected = (selected + 1) % OPTION_COUNT;
+        do
+          selected = (selected + 1) % OPTION_COUNT;
+        while (!available(selected, p));
         playSound(SoundId::Menu);
         show(View::Menu, now);
         drawMenu(p);

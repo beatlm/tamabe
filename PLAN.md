@@ -36,25 +36,31 @@ Actualizado el 24-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 - Manzanas: atrapar manzanas y esquivar gusanos, con tres vidas.
 - Carrera: saltar piedras y recoger monedas, que se guardan.
 
-## Bebé nuevo (programado, falta probar en placa)
+## Bebé nuevo (hecho y probado en placa)
 
 - El bebé sale del dibujo original `sprites/babymuchi.piskel`. Las demás posturas se han derivado de él.
 - Joven y adulta siguen con los sprites anteriores.
 
-## Fondo (programado, falta probar en placa)
+## Fondo (hecho y probado en placa)
 
 - Habitación con ventana, cuadro, planta y alfombra (`room_art.h`). Se hace de noche mientras duerme.
 - Minijuegos con cielo, nubes y colinas (`game_art.h`). En Carrera el paisaje se desplaza.
 
-## Menú único (programado, falta probar en placa)
+## Menú único (hecho y probado en placa)
 
 - Todas las acciones están en el menú. BOOT lo abre y pasa de opción, PWR elige y PLUS sale.
 - El menú sigue con fondo blanco.
 
-## Bloque F. Tienda (futuro)
+## Bloque F. Tienda (programada, falta probar en placa)
 
-- Cambiar las monedas por objetos. Falta decidir qué objetos y qué precios.
-- Referencia, según la simulación: una partida buena de Carrera da unas 45 monedas; una floja, menos de 10. El máximo guardado es 9999.
+- Comida en Alimentar: manzana gratis, galleta (5), pizza (15) y tarta (30).
+- Complementos: perro salchicha (150). Se compra una vez y se puede guardar o sacar. Da vueltas alrededor de la mascota y duerme en su cama.
+- Los precios están en `shop.h`. Referencia, según la simulación: una partida buena de Carrera da unas 45 monedas; una floja, menos de 10. El máximo guardado es 9999.
+
+## Enfermedad del bebé (programada, falta probar en placa)
+
+- Dibujo original en `sprites/babymuchienfermo.piskel`. Enferma por descuido y se cura desde el menú.
+- Joven y adulta no enferman: no tienen dibujo.
 
 ## Bloque E. Cuando haya batería
 
@@ -66,4 +72,4 @@ Actualizado el 24-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 ## Descartado por ahora
 
 - **Bloque B:** silenciar con una pulsación larga y mostrar la edad.
-- Enfermedad y muerte.
+- Muerte.

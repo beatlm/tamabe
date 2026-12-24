@@ -10,7 +10,8 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 | PWR | – | Elegir |
 | PLUS | – | Salir |
 
-Opciones del menú: Alimentar, Dormir (o Despertar), Limpiar, Manzanas y Carrera.
+Opciones del menú: Alimentar, Dormir (o Despertar), Limpiar, Manzanas, Carrera y Complementos. Si el bebé está enfermo aparece además Curar.
+Alimentar y Complementos abren una lista; en ella PLUS vuelve al menú. La comida, salvo la manzana, y el perro salchicha se pagan con monedas.
 Si la agitas, se marea; si duerme, se despierta.
 
 | Juego | Controles |
@@ -31,11 +32,11 @@ Los ajustes de volumen, sensibilidad y tiempos están en `config.h`.
 
 ## Órdenes de prueba
 
-Desde el monitor serie, envía `b` (bebé), `j` (joven) o `a` (adulta). Con `c` se ensucia y con `e` se llena la energía. Cambian la partida actual.
+Desde el monitor serie, envía `b` (bebé), `j` (joven) o `a` (adulta). Con `c` se ensucia y con `e` se llena la energía. Con `m` se suman 100 monedas y con `x` enferma el bebé. Cambian la partida actual.
 
 ## Estados
 
-Por prioridad: dormida, energía crítica, hambre crítica, felicidad crítica, feliz y normal.
+Por prioridad: dormida, enferma, energía crítica, hambre crítica, felicidad crítica, feliz y normal.
 Barras: normal >40, naranja <=40, rojo <=20. Feliz cuando las tres necesidades son >=80.
 
 ## Versiones

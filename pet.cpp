@@ -15,6 +15,10 @@ void updatePetMood(Pet& p) {
     p.mood = PetMood::Sleeping;
     return;
   }
+  if (p.enferma) {
+    p.mood = PetMood::Sick;
+    return;
+  }
   if (p.energia <= LEVEL_CRITICAL) {
     p.mood = PetMood::Tired;
     return;
@@ -38,6 +42,40 @@ LifeStage lifeStage(const Pet& p) {
   if (p.edadTicks >= STAGE_ADULT_TICKS)
     return LifeStage::Adult;
   return p.edadTicks >= STAGE_YOUNG_TICKS ? LifeStage::Young : LifeStage::Baby;
+}
+
+void enfermar(Pet& p) {
+  if (lifeStage(p) != LifeStage::Baby)
+    return;
+  p.enferma = true;
+  p.descuido = 0;
+  updatePetMood(p);
+}
+
+void curar(Pet& p) {
+  p.enferma = false;
+  p.descuido = 0;
+  updatePetMood(p);
+}
+
+// Cuenta el descuido del bebe. Devuelve true si acaba de enfermar.
+static bool updateSickness(Pet& p) {
+  if (lifeStage(p) != LifeStage::Baby) {
+    p.enferma = false;  // Al crecer se cura sola
+    return false;
+  }
+  if (p.enferma) {
+    p.felicidad = limitar(p.felicidad - 1);
+    return false;
+  }
+  if (p.suciedad == 0 && p.saciedad > LEVEL_CRITICAL) {
+    p.descuido = 0;
+    return false;
+  }
+  if (++p.descuido < SICK_TICKS)
+    return false;
+  enfermar(p);
+  return true;
 }
 
 PetEvent updatePet(Pet& p, unsigned long now) {
@@ -67,6 +105,8 @@ PetEvent updatePet(Pet& p, unsigned long now) {
       if (event == PetEvent::None)
         event = PetEvent::Dirty;
     }
+    if (updateSickness(p))
+      event = PetEvent::Sick;
     if (p.energia == 0) {
       p.durmiendo = p.agotada = true;
       event = PetEvent::FellAsleep;
@@ -76,9 +116,17 @@ PetEvent updatePet(Pet& p, unsigned long now) {
   return event;
 }
 
-void alimentar(Pet& p) {
-  p.saciedad = limitar(p.saciedad + 20);
+void alimentar(Pet& p, int saciedad, int felicidad) {
+  p.saciedad = limitar(p.saciedad + saciedad);
+  p.felicidad = limitar(p.felicidad + felicidad);
   updatePetMood(p);
+}
+
+bool pagar(Pet& p, uint16_t precio) {
+  if (p.monedas < precio)
+    return false;
+  p.monedas -= precio;
+  return true;
 }
 
 void alternarSueno(Pet& p) {
@@ -97,7 +145,7 @@ bool limpiar(Pet& p) {
 }
 
 bool empezarMinijuego(Pet& p) {
-  if (p.durmiendo || p.energia <= LEVEL_CRITICAL)
+  if (p.durmiendo || p.enferma || p.energia <= LEVEL_CRITICAL)
     return false;
   p.energia = limitar(p.energia - GAME_ENERGY);
   updatePetMood(p);

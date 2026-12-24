@@ -2,7 +2,7 @@
 #include "pixel_art.h"
 #include "display.h"
 
-static uint16_t artColor(char c) {
+uint16_t artColor(char c) {
   switch (c) {
     case 'R': return RGB565(233, 50, 67);
     case 'G': return RGB565(29, 143, 79);
@@ -12,6 +12,11 @@ static uint16_t artColor(char c) {
     case 'T': return RGB565(190, 190, 200);
     case 'W': return RGB565(255, 255, 255);
     case 'N': return RGB565(150, 90, 45);
+    case 'D': return RGB565(98, 56, 30);
+    case 'M': return RGB565(214, 160, 100);
+    case 'P': return RGB565(250, 176, 200);
+    case 'B': return RGB565(74, 134, 196);
+    case 'C': return RGB565(170, 212, 240);
     default: return RGB565(25, 18, 33);
   }
 }

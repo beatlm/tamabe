@@ -7,6 +7,7 @@ void updateBehavior(const Pet& p) {
     return;
   switch (p.mood) {
     case PetMood::Sleeping: setBaseAnimation(AnimationId::Sleep); break;
+    case PetMood::Sick: setBaseAnimation(AnimationId::Sick); break;
     case PetMood::Tired: setBaseAnimation(AnimationId::Dizzy); break;
     case PetMood::Hungry: setBaseAnimation(AnimationId::Angry); break;
     case PetMood::Sad: setBaseAnimation(AnimationId::Sad); break;
@@ -33,6 +34,7 @@ void handlePetEvent(const Pet& p, PetEvent event) {
       playAnimation(AnimationId::Love);
       playSound(SoundId::Love);
       break;
+    case PetEvent::Sick: Serial.println("Ha enfermado: hay que curarla"); break;  // Suena el aviso de animo
     case PetEvent::Dirty:
       playSound(SoundId::Dirty);
       Serial.println("Hay que limpiar");

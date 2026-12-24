@@ -6,11 +6,13 @@ enum class AnimationId : uint8_t {
   Happy,
   Jump,
   Eat,
+  Snack,  // Comer algo de la tienda: la comida la pinta display
   Sleep,
   WakeUp,
   Sad,
   Angry,
   Dizzy,
+  Sick,
   Love,
   Look,
   Yawn,
@@ -18,9 +20,11 @@ enum class AnimationId : uint8_t {
 };
 
 struct BabyPose;
+enum class Bite : uint8_t { None, Beside, Whole, Bitten };
 struct AnimationFrame {
   const uint8_t* sprite;  // Joven y adulta
   const BabyPose* baby;
+  Bite bite;  // Donde va la comida de la tienda; None en las demas animaciones
 };
 
 void initAnimations();
