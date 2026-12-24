@@ -16,13 +16,20 @@ enum class AnimationId : uint8_t {
   Yawn,
   Wink
 };
+
+struct BabyPose;
+struct AnimationFrame {
+  const uint8_t* sprite;  // Joven y adulta
+  const BabyPose* baby;
+};
+
 void initAnimations();
 void setBaseAnimation(AnimationId);
 void playAnimation(AnimationId);
 void updateAnimation(unsigned long);
-const uint8_t* currentSprite();
+AnimationFrame currentFrame();
 // Primer fotograma de una animacion, para dibujarla fuera de la pantalla principal.
-const uint8_t* animationSprite(AnimationId);
+AnimationFrame animationFrame(AnimationId);
 bool animationFrameChanged();
 // Solo acciones: el parpadeo y los gestos espontaneos no cuentan, se pueden interrumpir.
 bool actionAnimationActive();

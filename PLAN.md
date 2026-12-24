@@ -1,6 +1,6 @@
 # Plan de desarrollo
 
-Actualizado el 23-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
+Actualizado el 24-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 
 ## Forma de trabajo
 
@@ -25,16 +25,31 @@ Actualizado el 23-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 
 ## Bloque C. Más vida (hecho y probado en placa)
 
-1. **Crecimiento:** bebé, joven y adulta. Cambian el tamaño y un adorno, no el personaje.
+1. **Crecimiento:** bebé, joven y adulta. Cambian el tamaño y un adorno. El bebé tiene después dibujo propio.
 2. **Sueño automático:** se duerme sola al agotarse y se despierta al recuperarse.
 3. **Gestos en reposo:** mirar a los lados, bostezar y guiñar un ojo.
 
-## Bloque D. Más juego (programado, falta probar en placa)
+## Bloque D. Más juego (hecho y probado en placa)
 
 - Menú con los tres botones: Limpiar, Manzanas y Carrera.
 - Suciedad: aparece cada 5 min despierta, hasta tres, y baja la felicidad hasta que se limpia.
 - Manzanas: atrapar manzanas y esquivar gusanos, con tres vidas.
 - Carrera: saltar piedras y recoger monedas, que se guardan.
+
+## Bebé nuevo (programado, falta probar en placa)
+
+- El bebé sale del dibujo original `sprites/babymuchi.piskel`. Las demás posturas se han derivado de él.
+- Joven y adulta siguen con los sprites anteriores.
+
+## Fondo (programado, falta probar en placa)
+
+- Habitación con ventana, cuadro, planta y alfombra (`room_art.h`). Se hace de noche mientras duerme.
+- Minijuegos con cielo, nubes y colinas (`game_art.h`). En Carrera el paisaje se desplaza.
+
+## Menú único (programado, falta probar en placa)
+
+- Todas las acciones están en el menú. BOOT lo abre y pasa de opción, PWR elige y PLUS sale.
+- El menú sigue con fondo blanco.
 
 ## Bloque F. Tienda (futuro)
 

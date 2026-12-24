@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Actualizado el 23-12-2026. La auditoría inicial de la V0.4 está en el historial de Git (commit `715d711`). Los próximos pasos están en `PLAN.md`.
+Actualizado el 24-12-2026. La auditoría inicial de la V0.4 está en el historial de Git (commit `715d711`). Los próximos pasos están en `PLAN.md`.
 
 ## Arquitectura
 
@@ -11,15 +11,21 @@ Actualizado el 23-12-2026. La auditoría inicial de la V0.4 está en el historia
 | `pet` | Necesidades, ánimo y acciones |
 | `behavior` | Elige la animación según el ánimo |
 | `animations` | Fotogramas y tiempos |
-| `display` | Pantalla: mascota y barras |
-| `input` | Botones, con antirrebote |
-| `menu` | Menú, mensajes y premios; pausa a la mascota mientras está abierto |
+| `display` | Pantalla: habitación, mascota y barras |
+| `input` | Botones, con antirrebote, y órdenes de prueba por el monitor serie |
+| `menu` | Menú con todas las acciones, mensajes y premios; pausa a la mascota mientras está abierto |
 | `games` | Minijuegos Manzanas y Carrera |
 | `sound` | Melodías en una tarea aparte |
 | `motion` | Acelerómetro: detecta si se agita |
 | `storage` | Guardado en la memoria interna |
-| `stage_art.h` | Tamaño y adorno de cada edad |
-| `sprites/` | Imágenes de 128×128, un byte por píxel, paleta de 9 colores |
+| `game_art.h` | Paisaje de los minijuegos por capas, en texto editable |
+| `pixel_art` | Dibujos de 8×8 para objetos de los juegos e iconos del menú |
+| `stage_art.h` | Tamaño y adorno de joven y adulta |
+| `baby_art.h` | Bebé: cuerpo, caras y complementos por piezas, en texto editable |
+| `room_art.h` | Habitación de fondo: mapa de 60×51 cuadros de 4×4 píxeles, en texto editable, con colores de día y de noche |
+| `sprites/` | Joven y adulta: imágenes de 128×128, un byte por píxel. `babymuchi.piskel` es el original del bebé y no se compila |
+
+En los sprites, el color 0 es transparente y deja ver la habitación. Los blancos de ojos y brillos usan el 12: hay que respetarlo al exportar sprites nuevos.
 
 Orden del bucle: botones → menú o juego (si está abierto, el resto espera) → movimiento → mascota → animación → comportamiento → avisos → pantalla → guardado.
 La animación va antes que el comportamiento a propósito: así no reaparece la cara anterior al terminar un gesto.
@@ -34,7 +40,7 @@ La animación va antes que el comportamiento a propósito: así no reaparece la 
 | Jugar | – | +15 | −10 |
 
 - Con energía ≤ 20 no juega y se enfada.
-- Dormida no come ni juega.
+- Dormida no come ni juega; solo se puede despertar o limpiar.
 - Con energía 0 se duerme sola y se despierta sola al llegar a 80. Si la duermes tú, no se despierta sola.
 - Edad, contando solo el tiempo encendida: bebé, joven a los 15 min, adulta a la hora (`STAGE_*` en `config.h`).
 - Suciedad: una cada 5 min despierta, máximo tres. Con una o dos pierde 1 de felicidad por ciclo; con tres, 2. Limpiar suma 5.

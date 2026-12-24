@@ -36,6 +36,12 @@ inline uint16_t colorSprite(uint8_t i) {
     case 6: return RGB565(248, 174, 36);
     case 7: return RGB565(29, 143, 79);
     case 8: return RGB565(139, 201, 238);
+    // Colores del bebe
+    case 9: return RGB565(236, 212, 26);
+    case 10: return RGB565(251, 250, 244);
+    case 11: return RGB565(0, 0, 0);
+    // Blanco opaco de ojos y brillos; el 0 deja ver el fondo
+    case 12: return RGB565(255, 255, 255);
     default: return RGB565(255, 255, 255);
   }
 }

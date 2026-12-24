@@ -1,27 +1,13 @@
 #pragma once
 #include <Arduino.h>
 
-// Adornos por edad. Cada caracter es un color de la paleta; '.' es transparente.
+// Adornos de joven y adulta; el bebe esta en baby_art.h. Cada caracter es un color de la paleta; '.' es transparente.
 constexpr int ART_ROWS_MAX = 13;
 struct StageArt {
   uint8_t size;  // Tamano de la mascota: 128 = original
   uint8_t rows;
   const char* art[ART_ROWS_MAX];
 };
-
-// Bebe: un rizo
-static const StageArt ART_BABY = {84,
-                                  8,
-                                  {
-                                      "..3333..",
-                                      ".333333.",
-                                      ".33..33.",
-                                      ".....33.",
-                                      "...3333.",
-                                      "...333..",
-                                      "...33...",
-                                      "...33...",
-                                  }};
 
 // Joven: un brote con dos hojas
 static const StageArt ART_YOUNG = {106,

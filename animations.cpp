@@ -1,27 +1,35 @@
 #include "animations.h"
+#include "baby_art.h"
 #include "sprites/sprites.h"
 
 struct AnimationDef {
-  const uint8_t* frames[4];
+  AnimationFrame frames[4];
   uint8_t count;
   unsigned long ms;
   bool loop;
 };
 
-static const AnimationDef A_IDLE = {{idle_01, idle_02, idle_03}, 3, 500, true};
-static const AnimationDef A_BLINK = {{blink}, 1, 150, false};
-static const AnimationDef A_HAPPY = {{happy_01, happy_02}, 2, 250, true};
-static const AnimationDef A_JUMP = {{jump_01, jump_02}, 2, 220, false};
-static const AnimationDef A_EAT = {{eat_01, eat_02, eat_03, eat_04}, 4, 260, false};
-static const AnimationDef A_SLEEP = {{sleep_01, sleep_02, sleep_03}, 3, 700, true};
-static const AnimationDef A_WAKE = {{wake_up}, 1, 450, false};
-static const AnimationDef A_SAD = {{sad}, 1, 650, true};
-static const AnimationDef A_ANGRY = {{angry}, 1, 600, true};
-static const AnimationDef A_DIZZY = {{dizzy}, 1, 1500, true};
-static const AnimationDef A_LOVE = {{love}, 1, 500, false};
-static const AnimationDef A_LOOK = {{look_left, idle_01, look_right}, 3, 500, false};
-static const AnimationDef A_YAWN = {{yawn}, 1, 900, false};
-static const AnimationDef A_WINK = {{wink}, 1, 450, false};
+static const AnimationDef A_IDLE = {
+    {{idle_01, &BABY_IDLE_01}, {idle_02, &BABY_IDLE_02}, {idle_03, &BABY_IDLE_03}}, 3, 500, true};
+static const AnimationDef A_BLINK = {{{blink, &BABY_BLINK}}, 1, 150, false};
+static const AnimationDef A_HAPPY = {{{happy_01, &BABY_HAPPY_01}, {happy_02, &BABY_HAPPY_02}}, 2, 250, true};
+static const AnimationDef A_JUMP = {{{jump_01, &BABY_JUMP_01}, {jump_02, &BABY_JUMP_02}}, 2, 220, false};
+static const AnimationDef A_EAT = {
+    {{eat_01, &BABY_EAT_01}, {eat_02, &BABY_EAT_02}, {eat_03, &BABY_EAT_03}, {eat_04, &BABY_EAT_04}},
+    4,
+    260,
+    false};
+static const AnimationDef A_SLEEP = {
+    {{sleep_01, &BABY_SLEEP_01}, {sleep_02, &BABY_SLEEP_02}, {sleep_03, &BABY_SLEEP_03}}, 3, 700, true};
+static const AnimationDef A_WAKE = {{{wake_up, &BABY_WAKE_UP}}, 1, 450, false};
+static const AnimationDef A_SAD = {{{sad, &BABY_SAD}}, 1, 650, true};
+static const AnimationDef A_ANGRY = {{{angry, &BABY_ANGRY}}, 1, 600, true};
+static const AnimationDef A_DIZZY = {{{dizzy, &BABY_DIZZY}}, 1, 1500, true};
+static const AnimationDef A_LOVE = {{{love, &BABY_LOVE}}, 1, 500, false};
+static const AnimationDef A_LOOK = {
+    {{look_left, &BABY_LOOK_LEFT}, {idle_01, &BABY_IDLE_01}, {look_right, &BABY_LOOK_RIGHT}}, 3, 500, false};
+static const AnimationDef A_YAWN = {{{yawn, &BABY_YAWN}}, 1, 900, false};
+static const AnimationDef A_WINK = {{{wink, &BABY_WINK}}, 1, 450, false};
 static AnimationId baseId = AnimationId::Idle, currentId = AnimationId::Idle;
 static const AnimationDef* def = &A_IDLE;
 static uint8_t frame = 0;
@@ -122,11 +130,11 @@ void updateAnimation(unsigned long now) {
   }
 }
 
-const uint8_t* animationSprite(AnimationId id) {
+AnimationFrame animationFrame(AnimationId id) {
   return get(id)->frames[0];
 }
 
-const uint8_t* currentSprite() {
+AnimationFrame currentFrame() {
   return def->frames[frame];
 }
 

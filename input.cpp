@@ -1,7 +1,5 @@
 #include "input.h"
 #include "config.h"
-#include "animations.h"
-#include "sound.h"
 
 struct Button {
   uint8_t pin;
@@ -32,7 +30,7 @@ void initInput() {
 
 // Ayuda para probar desde el monitor serie: b, j o a cambian la edad a bebe, joven o adulta;
 // c ensucia y e llena la energia.
-static void updateSerialCommands(Pet& p) {
+void updateSerialCommands(Pet& p) {
   if (!Serial.available())
     return;
   switch (Serial.read()) {
@@ -52,60 +50,12 @@ static void updateSerialCommands(Pet& p) {
   Serial.println("Prueba: cambio aplicado");
 }
 
-static unsigned long plusSince = 0;
-static bool plusHandled = true;  // La pulsacion en curso ya hizo su efecto
-
 Buttons readButtons(unsigned long now) {
   Buttons b{};
-  const bool plusWasHeld = bPlus.prev == LOW;
   b.bootPressed = pressed(bBoot, now);
   b.plusPressed = pressed(bPlus, now);
   b.pwrPressed = pressed(bPwr, now);
   b.bootHeld = bBoot.prev == LOW;
   b.plusHeld = bPlus.prev == LOW;
-  if (b.plusPressed) {
-    plusSince = now;
-    plusHandled = false;
-  } else if (plusWasHeld && !plusHandled) {
-    if (!b.plusHeld)
-      b.plusTap = plusHandled = true;
-    else if (now - plusSince >= LONG_PRESS_MS)
-      b.plusLong = plusHandled = true;
-  }
   return b;
-}
-
-void ignorePlusUntilRelease() {
-  plusHandled = true;
-}
-
-void updateInput(Pet& p, const Buttons& b) {
-  updateSerialCommands(p);
-  if (b.bootPressed && !p.durmiendo) {
-    alimentar(p);
-    playAnimation(AnimationId::Eat);
-    playSound(SoundId::Eat);
-    Serial.println("Accion: alimentar");
-  }
-  if (b.plusTap && !p.durmiendo) {
-    bool feliz = p.felicidad == 100;
-    if (!jugar(p)) {
-      playAnimation(AnimationId::Angry);
-      playSound(SoundId::Refuse);
-      Serial.println("Sin energia: no quiere jugar");
-    } else {
-      bool love = !feliz && p.felicidad == 100;
-      playAnimation(love ? AnimationId::Love : AnimationId::Jump);
-      playSound(love ? SoundId::Love : SoundId::Play);
-      Serial.println("Accion: jugar");
-    }
-  }
-  if (b.pwrPressed) {
-    bool was = p.durmiendo;
-    alternarSueno(p);
-    if (was)
-      playAnimation(AnimationId::WakeUp);
-    playSound(was ? SoundId::WakeUp : SoundId::Sleep);
-    Serial.println(was ? "Accion: despertar" : "Accion: dormir");
-  }
 }

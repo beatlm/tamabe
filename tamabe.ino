@@ -18,7 +18,7 @@ void setup() {
   loadPet(pet);
   initAnimations();
   updateBehavior(pet);
-  drawPetStatus(pet);
+  drawHome(pet);
   initSound();
   initMotion();
 }
@@ -30,7 +30,7 @@ void loop() {
     saveIfNeeded(pet, now);
     return;
   }
-  updateInput(pet, buttons);
+  updateSerialCommands(pet);
   updateMotion(pet, now);
   handlePetEvent(pet, updatePet(pet, now));
   updateAnimation(now);

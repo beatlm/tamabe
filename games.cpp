@@ -3,6 +3,8 @@
 #include "animations.h"
 #include "config.h"
 #include "display.h"
+#include "game_art.h"
+#include "pixel_art.h"
 #include "sound.h"
 
 constexpr unsigned long FRAME_MS = 40, GAME_MS = 45000, HURT_MS = 1000, HAPPY_MS = 300;
@@ -29,45 +31,13 @@ struct Item {
 static GameId id;
 static Item items[MAX_ITEMS];
 static int score = 0, lives = 0;
+static float travelled = 0;  // Pixeles recorridos en Carrera, para mover el paisaje
 static float petX = 0, petY = 0, petSpeedY = 0;  // petY: altura sobre el suelo
 static unsigned long startedAt = 0, lastFrame = 0, nextSpawn = 0, nextRock = 0, lastRock = 0;
 static unsigned long hurtUntil = 0, happyUntil = 0, jumpUntil = 0;
 
-static const uint16_t C_WHITE = RGB565(255, 255, 255), C_INK = RGB565(25, 18, 33), C_RED = RGB565(233, 50, 67),
-                      C_GREEN = RGB565(29, 143, 79), C_LIME = RGB565(140, 200, 70), C_GOLD = RGB565(248, 174, 36),
-                      C_STONE = RGB565(120, 120, 130), C_LIGHT = RGB565(190, 190, 200);
-
-// Dibujos de 8x8 a doble tamano. R rojo, G verde, L lima, K contorno, O oro, S y T piedra, W blanco.
-static const char* const ART_APPLE[8] = {"....KG..", "...KGG..", ".RRRRRR.", "RRWRRRRR",
-                                         "RWRRRRRR", "RRRRRRRR", ".RRRRRR.", "..RR.RR."};
-static const char* const ART_WORM[8] = {".KKK....", "KLLLK...", "KLKLK...", "KLLLK.K.",
-                                        "KLLLKKLK", ".KLLKLLK", ".KLLLLK.", "..KKKK.."};
-static const char* const ART_COIN[8] = {"..KKKK..", ".KOOOOK.", "KOWOOOOK", "KOWOKOOK",
-                                        "KOOOKOOK", "KOOOOOOK", ".KOOOOK.", "..KKKK.."};
-static const char* const ART_ROCK[8] = {"...KKK..", "..KTTSK.", ".KTSSSK.", ".KTSSSSK",
-                                        "KTSSSSSK", "KTSSSSSK", "KSSSSSSK", "KKKKKKKK"};
-static const char* const ART_HEART[8] = {".RR..RR.", "RRRRRRRR", "RRRRRRRR", "RRRRRRRR",
-                                         ".RRRRRR.", "..RRRR..", "...RR...", "........"};
-
-static uint16_t artColor(char c) {
-  switch (c) {
-    case 'R': return C_RED;
-    case 'G': return C_GREEN;
-    case 'L': return C_LIME;
-    case 'O': return C_GOLD;
-    case 'S': return C_STONE;
-    case 'T': return C_LIGHT;
-    case 'W': return C_WHITE;
-    default: return C_INK;
-  }
-}
-
-static void drawArt(const char* const art[8], int x, int y) {
-  for (int row = 0; row < 8; row++)
-    for (int col = 0; col < 8; col++)
-      if (art[row][col] != '.')
-        overlay()->fillRect(x + col * 2, y + row * 2, 2, 2, artColor(art[row][col]));
-}
+static const uint16_t C_WHITE = RGB565(255, 255, 255), C_INK = RGB565(25, 18, 33), C_GREEN = RGB565(29, 143, 79),
+                      C_LIME = RGB565(140, 200, 70), C_SKY = RGB565(166, 218, 246), C_TRUNK = RGB565(160, 112, 72);
 
 static void addItem(Kind kind, float x, float y) {
   for (Item& item : items)
@@ -84,7 +54,7 @@ void startGame(GameId game, unsigned long now) {
   score = 0;
   lives = LIVES;
   petX = game == GameId::Apples ? SCREEN_W / 2 : RUNNER_X;
-  petY = petSpeedY = 0;
+  petY = petSpeedY = travelled = 0;
   startedAt = lastFrame = now;
   hurtUntil = happyUntil = jumpUntil = now;
   nextSpawn = now + 600;
@@ -168,6 +138,7 @@ static void stepCoins(const Buttons& b, float dt, float seconds, unsigned long n
     nextSpawn = now + random(600, 1100);
   }
   const float speed = 120 + 1.5f * seconds;
+  travelled += speed * dt;
   for (Item& item : items) {
     if (item.kind == Kind::None)
       continue;
@@ -187,12 +158,55 @@ static void stepCoins(const Buttons& b, float dt, float seconds, unsigned long n
   }
 }
 
+static uint16_t landColor(char c) {
+  switch (c) {
+    case 'c': return C_WHITE;
+    case 'z': return RGB565(222, 238, 250);
+    case 'i': return RGB565(178, 222, 196);
+    case 'j': return RGB565(156, 210, 156);
+    case 'd': return RGB565(112, 176, 58);
+    case 'x': return RGB565(255, 236, 244);
+    case 'y': return RGB565(248, 174, 36);
+    case 'v': return RGB565(44, 120, 66);
+    default: return RGB565(76, 164, 84);
+  }
+}
+
+// Pinta una capa del paisaje, desplazada hacia la izquierda y repetida hasta llenar el ancho.
+static void drawLayer(const char* const* art, int rows, int cols, int y, int scroll) {
+  const int first = scroll / LAND_CELL, offset = scroll % LAND_CELL;
+  constexpr int VISIBLE = SCREEN_W / LAND_CELL + 1;
+  for (int row = 0; row < rows; row++)
+    for (int col = 0; col < VISIBLE;) {
+      const char c = art[row][(first + col) % cols];
+      int run = 1;  // Junta los cuadros seguidos del mismo color
+      while (col + run < VISIBLE && art[row][(first + col + run) % cols] == c)
+        run++;
+      if (c != '.')
+        overlay()->fillRect(col * LAND_CELL - offset, y + row * LAND_CELL, run * LAND_CELL, LAND_CELL, landColor(c));
+      col += run;
+    }
+}
+
+// Lo lejano se mueve mas despacio que el suelo.
+static void drawLandscape(int ground, float seconds) {
+  Arduino_GFX* g = overlay();
+  g->fillScreen(C_SKY);
+  drawLayer(ART_CLOUDS, CLOUD_ROWS, LAND_COLS, id == GameId::Apples ? 56 : 36, (int)(seconds * 4 + travelled * 0.08f));
+  drawLayer(ART_HILLS, HILL_ROWS, LAND_COLS, ground - HILL_ROWS * LAND_CELL, (int)(travelled * 0.3f));
+  if (id == GameId::Apples) {
+    g->fillRect(0, 24, 8, ground - 24, C_TRUNK);
+    g->fillRect(SCREEN_W - 8, 24, 8, ground - 24, C_TRUNK);
+  }
+  g->fillRect(0, ground, SCREEN_W, 4, C_GREEN);
+  g->fillRect(0, ground + 4, SCREEN_W, SCREEN_H - ground - 4, C_LIME);
+  drawLayer(ART_GRASS, GRASS_ROWS, LAND_COLS, ground + 6, (int)travelled);
+}
+
 static void draw(LifeStage stage, float seconds, unsigned long now) {
   Arduino_GFX* g = overlay();
   const int ground = id == GameId::Apples ? APPLES_GROUND : COINS_GROUND;
-  g->fillScreen(C_WHITE);
-  g->fillRect(0, ground, SCREEN_W, 4, C_GREEN);
-  g->fillRect(0, ground + 4, SCREEN_W, SCREEN_H - ground - 4, C_LIME);
+  drawLandscape(ground, seconds);
   for (const Item& item : items) {
     const int x = (int)item.x - ITEM_HALF, y = (int)item.y - ITEM_HALF;
     switch (item.kind) {
@@ -203,12 +217,14 @@ static void draw(LifeStage stage, float seconds, unsigned long now) {
       default: break;
     }
   }
+  if (id == GameId::Apples)
+    drawLayer(ART_LEAVES, LEAVES_ROWS, LEAVES_COLS, 24, 0);
   const bool isHurt = before(now, hurtUntil);
   const AnimationId face = isHurt                      ? AnimationId::Sad
                            : before(now, happyUntil) || petY > 0 ? AnimationId::Blink
                                                        : AnimationId::Idle;
   if (!isHurt || (now / 100) % 2)  // Parpadea mientras es invulnerable
-    drawMiniPet(animationSprite(face), stage, (int)petX, ground - (int)petY);
+    drawMiniPet(animationFrame(face), stage, (int)petX, ground - (int)petY);
 
   g->fillRect(0, 0, SCREEN_W, 24, C_WHITE);
   for (int i = 0; i < lives; i++)

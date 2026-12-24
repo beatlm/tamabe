@@ -1,16 +1,28 @@
 #include <Arduino_GFX_Library.h>
 #include "menu.h"
 #include "animations.h"
+#include "behavior.h"
 #include "config.h"
 #include "display.h"
 #include "games.h"
+#include "pixel_art.h"
 #include "sound.h"
 #include "storage.h"
 
 enum class View : uint8_t { Home, Menu, Message, Game };
 constexpr unsigned long MENU_TIMEOUT_MS = 20000, MESSAGE_MIN_MS = 600;
-constexpr int OPTION_COUNT = 3;
-static const char* const OPTIONS[OPTION_COUNT] = {"Limpiar", "Manzanas", "Carrera"};
+enum class Option : uint8_t { Feed, Play, Sleep, Clean, Apples, Coins };
+struct OptionDef {
+  Option id;
+  const char* name;
+  const char* const* icon;
+};
+static const OptionDef OPTIONS[] = {
+    {Option::Feed, "Alimentar", ART_APPLE}, {Option::Play, "Jugar", ART_BALL},
+    {Option::Sleep, "Dormir", ART_MOON},    {Option::Clean, "Limpiar", ART_BROOM},
+    {Option::Apples, "Manzanas", ART_TREE}, {Option::Coins, "Carrera", ART_COIN},
+};
+constexpr int OPTION_COUNT = sizeof(OPTIONS) / sizeof(OPTIONS[0]);
 
 static View view = View::Home;
 static GameId game = GameId::Apples;
@@ -35,24 +47,36 @@ static void show(View v, unsigned long now) {
 
 static void goHome(const Pet& p) {
   view = View::Home;
-  ignorePlusUntilRelease();
+  updateBehavior(p);  // Para volver ya con la cara que toca
   drawHome(p);
 }
 
 static void drawMenu(const Pet& p) {
   Arduino_GFX* g = overlay();
   g->fillScreen(C_WHITE);
-  centered("MENU", 12, 3, C_INK);
+  g->setTextSize(2);
+  g->setTextColor(C_INK);
+  g->setCursor(20, 10);
+  g->print("MENU");
+  char text[12];
+  snprintf(text, sizeof(text), "%u", (unsigned)p.monedas);
+  const int coinsX = 220 - (int)strlen(text) * 12;
+  g->setCursor(coinsX, 10);
+  g->print(text);
+  drawArt(ART_COIN, coinsX - 22, 9);
   for (int i = 0; i < OPTION_COUNT; i++) {
-    const int y = 48 + i * 42;
-    if (i == selected)
-      g->fillRect(20, y, 200, 36, C_PINK);
-    centered(OPTIONS[i], y + 10, 2, i == selected ? C_WHITE : C_INK);
+    const int y = 34 + i * 30;
+    const bool wakes = OPTIONS[i].id == Option::Sleep && p.durmiendo;
+    if (i == selected) {
+      g->fillRect(14, y, 212, 28, C_PINK);
+      g->fillRect(18, y + 3, 22, 22, C_WHITE);
+    }
+    drawArt(wakes ? ART_SUN : OPTIONS[i].icon, 21, y + 6);
+    g->setTextColor(i == selected ? C_WHITE : C_INK);
+    g->setCursor(52, y + 7);
+    g->print(wakes ? "Despertar" : OPTIONS[i].name);
   }
-  char text[24];
-  snprintf(text, sizeof(text), "Monedas: %u", (unsigned)p.monedas);
-  centered(text, 182, 2, C_INK);
-  centered("PLUS siguiente  BOOT elegir  PWR salir", 220, 1, C_GRAY);
+  centered("BOOT siguiente  PWR elegir  PLUS salir", 224, 1, C_GRAY);
   flushOverlay();
 }
 
@@ -66,29 +90,80 @@ static void showMessage(const char* title, const char* line1, const char* line2,
   show(View::Message, now);
 }
 
-static void choose(Pet& p, unsigned long now) {
-  if (selected == 0) {
-    if (!limpiar(p)) {
-      playSound(SoundId::Menu);
-      showMessage("LIMPIAR", "Ya esta limpia", "", now);
-      return;
-    }
-    savePet(p);
-    playSound(SoundId::Clean);
-    if (!p.durmiendo)
-      playAnimation(AnimationId::Love);
-    Serial.println("Accion: limpiar");
-    goHome(p);
-    return;
-  }
-  if (p.durmiendo || !empezarMinijuego(p)) {
+static void refuse(const char* reason, unsigned long now) {
+  playSound(SoundId::Refuse);
+  showMessage("AHORA NO", reason, "", now);
+}
+
+static void feed(Pet& p) {
+  alimentar(p);
+  playAnimation(AnimationId::Eat);
+  playSound(SoundId::Eat);
+  Serial.println("Accion: alimentar");
+}
+
+static void play(Pet& p) {
+  const bool wasFull = p.felicidad == 100;
+  if (!jugar(p)) {
+    playAnimation(AnimationId::Angry);
     playSound(SoundId::Refuse);
-    showMessage("AHORA NO", p.durmiendo ? "Esta dormida" : "Esta cansada", "", now);
+    Serial.println("Sin energia: no quiere jugar");
     return;
   }
-  game = selected == 1 ? GameId::Apples : GameId::Coins;
-  startGame(game, now);
-  show(View::Game, now);
+  const bool love = !wasFull && p.felicidad == 100;
+  playAnimation(love ? AnimationId::Love : AnimationId::Jump);
+  playSound(love ? SoundId::Love : SoundId::Play);
+  Serial.println("Accion: jugar");
+}
+
+static void toggleSleep(Pet& p) {
+  const bool was = p.durmiendo;
+  alternarSueno(p);
+  if (was)
+    playAnimation(AnimationId::WakeUp);
+  playSound(was ? SoundId::WakeUp : SoundId::Sleep);
+  Serial.println(was ? "Accion: despertar" : "Accion: dormir");
+}
+
+static void clean(Pet& p) {
+  savePet(p);
+  playSound(SoundId::Clean);
+  if (!p.durmiendo)
+    playAnimation(AnimationId::Love);
+  Serial.println("Accion: limpiar");
+}
+
+static void choose(Pet& p, unsigned long now) {
+  const Option option = OPTIONS[selected].id;
+  // Dormida solo se puede despertar o limpiar.
+  if (p.durmiendo && option != Option::Sleep && option != Option::Clean) {
+    refuse("Esta dormida", now);
+    return;
+  }
+  switch (option) {
+    case Option::Feed: feed(p); break;
+    case Option::Play: play(p); break;
+    case Option::Sleep: toggleSleep(p); break;
+    case Option::Clean:
+      if (!limpiar(p)) {
+        playSound(SoundId::Menu);
+        showMessage("LIMPIAR", "Ya esta limpia", "", now);
+        return;
+      }
+      clean(p);
+      break;
+    case Option::Apples:
+    case Option::Coins:
+      if (!empezarMinijuego(p)) {
+        refuse("Esta cansada", now);
+        return;
+      }
+      game = option == Option::Apples ? GameId::Apples : GameId::Coins;
+      startGame(game, now);
+      show(View::Game, now);
+      return;
+  }
+  goHome(p);
 }
 
 static void finishGame(Pet& p, unsigned long now) {
@@ -107,7 +182,7 @@ bool updateMenu(Pet& p, const Buttons& b, unsigned long now) {
   const bool anyPressed = b.bootPressed || b.plusPressed || b.pwrPressed;
   switch (view) {
     case View::Home:
-      if (!b.plusLong)
+      if (!b.bootPressed)
         return false;
       if (!beginOverlay()) {
         Serial.println("ERROR: sin memoria para el menu");
@@ -119,11 +194,11 @@ bool updateMenu(Pet& p, const Buttons& b, unsigned long now) {
       drawMenu(p);
       break;
     case View::Menu:
-      if (b.pwrPressed || now - viewSince >= MENU_TIMEOUT_MS) {
+      if (b.plusPressed || now - viewSince >= MENU_TIMEOUT_MS) {
         goHome(p);
-      } else if (b.bootPressed) {
+      } else if (b.pwrPressed) {
         choose(p, now);
-      } else if (b.plusPressed) {
+      } else if (b.bootPressed) {
         selected = (selected + 1) % OPTION_COUNT;
         playSound(SoundId::Menu);
         show(View::Menu, now);

@@ -4,15 +4,14 @@ Mascota virtual para la placa Waveshare ESP32-S3-LCD-1.54.
 
 ## Controles
 
-| Botón | Acción |
-|---|---|
-| BOOT | Alimentar |
-| PLUS | Jugar (al soltar) |
-| PLUS mantenido | Abrir el menú |
-| PWR | Dormir / despertar |
-| Agitar | Se marea; si duerme, se despierta |
+| Botón | En la pantalla principal | En el menú |
+|---|---|---|
+| BOOT | Abrir el menú | Pasar de opción |
+| PWR | – | Elegir |
+| PLUS | – | Salir |
 
-En el menú: PLUS pasa de opción, BOOT elige y PWR sale.
+Opciones del menú: Alimentar, Jugar, Dormir (o Despertar), Limpiar, Manzanas y Carrera.
+Si la agitas, se marea; si duerme, se despierta.
 
 | Juego | Controles |
 |---|---|
