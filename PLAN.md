@@ -1,6 +1,6 @@
 # Plan de desarrollo
 
-Actualizado el 24-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
+Actualizado el 26-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 
 ## Forma de trabajo
 
@@ -51,13 +51,13 @@ Actualizado el 24-12-2026. El estado técnico está en `PROJECT_STATUS.md`.
 - Todas las acciones están en el menú. BOOT lo abre y pasa de opción, PWR elige y PLUS sale.
 - El menú sigue con fondo blanco.
 
-## Bloque F. Tienda (programada, falta probar en placa)
+## Bloque F. Tienda (hecho y probado en placa)
 
 - Comida en Alimentar: manzana gratis, galleta (5), pizza (15) y tarta (30).
 - Complementos: perro salchicha (150). Se compra una vez y se puede guardar o sacar. Da vueltas alrededor de la mascota y duerme en su cama.
 - Los precios están en `shop.h`. Referencia, según la simulación: una partida buena de Carrera da unas 45 monedas; una floja, menos de 10. El máximo guardado es 9999.
 
-## Enfermedad del bebé (programada, falta probar en placa)
+## Enfermedad del bebé (hecho y probado en placa)
 
 - Dibujo original en `sprites/babymuchienfermo.piskel`. Enferma por descuido y se cura desde el menú.
 - Joven y adulta no enferman: no tienen dibujo.
